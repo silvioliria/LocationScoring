@@ -160,6 +160,10 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
         
         do {
             try context.save()
+            
+            // Invalidate score cache when location is updated
+            location.metricsDidChange()
+            
             print("🔍 Location updated successfully: \(location.name)")
         } catch {
             await MainActor.run {

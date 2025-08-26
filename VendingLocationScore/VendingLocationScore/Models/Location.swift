@@ -27,6 +27,11 @@ final class Location: @unchecked Sendable {
     var schoolMetrics: SchoolMetrics?
     var residentialMetrics: ResidentialMetrics?
     
+    // MARK: - Score Caching
+    private var _cachedOverallScore: Double?
+    private var _lastScoreCalculation: Date?
+    private var _scoreCacheVersion: Int = 0
+    
     init(name: String, address: String, comment: String = "", locationType: LocationType) {
         self.id = UUID()
         self.name = name
@@ -37,11 +42,35 @@ final class Location: @unchecked Sendable {
         self.updatedAt = Date()
     }
     
+    // MARK: - Score Cache Management
+    
+    /// Invalidates the cached score when metrics change
+    private func invalidateScoreCache() {
+        _cachedOverallScore = nil
+        _lastScoreCalculation = nil
+        _scoreCacheVersion += 1
+    }
+    
+    /// Checks if the score cache is still valid
+    private var isScoreCacheValid: Bool {
+        guard let cachedScore = _cachedOverallScore,
+              let lastCalculation = _lastScoreCalculation else {
+            return false
+        }
+        
+        // Cache is valid for 5 minutes
+        let cacheValidityDuration: TimeInterval = 300 // 5 minutes
+        return Date().timeIntervalSince(lastCalculation) < cacheValidityDuration
+    }
+    
     // MARK: - Getter Methods for Type-Specific Metrics
     
     func getOfficeMetrics() -> OfficeMetrics? {
         // Initialize office metrics if missing (for existing locations)
         if officeMetrics == nil && locationType.type == .office {
+            if AppConfig.isDebugMode {
+                print("🔧 Initializing OfficeMetrics for location: \(name)")
+            }
             officeMetrics = OfficeMetrics(locationType: locationType.type)
         }
         return officeMetrics
@@ -50,6 +79,9 @@ final class Location: @unchecked Sendable {
     func getHospitalMetrics() -> HospitalMetrics? {
         // Initialize hospital metrics if missing (for existing locations)
         if hospitalMetrics == nil && locationType.type == .hospital {
+            if AppConfig.isDebugMode {
+                print("🔧 Initializing HospitalMetrics for location: \(name)")
+            }
             hospitalMetrics = HospitalMetrics(locationType: locationType.type)
         }
         return hospitalMetrics
@@ -58,6 +90,9 @@ final class Location: @unchecked Sendable {
     func getSchoolMetrics() -> SchoolMetrics? {
         // Initialize school metrics if missing (for existing locations)
         if schoolMetrics == nil && locationType.type == .school {
+            if AppConfig.isDebugMode {
+                print("🔧 Initializing SchoolMetrics for location: \(name)")
+            }
             schoolMetrics = SchoolMetrics(locationType: locationType.type)
         }
         return schoolMetrics
@@ -66,6 +101,9 @@ final class Location: @unchecked Sendable {
     func getResidentialMetrics() -> ResidentialMetrics? {
         // Initialize residential metrics if missing (for existing locations)
         if residentialMetrics == nil && locationType.type == .residential {
+            if AppConfig.isDebugMode {
+                print("🔧 Initializing ResidentialMetrics for location: \(name)")
+            }
             residentialMetrics = ResidentialMetrics(locationType: locationType.type)
         }
         return residentialMetrics
@@ -74,6 +112,9 @@ final class Location: @unchecked Sendable {
     func getGeneralMetrics() -> GeneralMetrics? {
         // Initialize general metrics if missing (for existing locations)
         if generalMetrics == nil {
+            if AppConfig.isDebugMode {
+                print("🔧 Initializing GeneralMetrics for location: \(name)")
+            }
             generalMetrics = GeneralMetrics()
         }
         return generalMetrics
@@ -82,6 +123,9 @@ final class Location: @unchecked Sendable {
     func getFinancials() -> Financials? {
         // Initialize financials if missing (for existing locations)
         if financials == nil {
+            if AppConfig.isDebugMode {
+                print("🔧 Initializing Financials for location: \(name)")
+            }
             financials = Financials()
         }
         return financials
@@ -90,14 +134,46 @@ final class Location: @unchecked Sendable {
     func getScorecard() -> Scorecard? {
         // Initialize scorecard if missing (for existing locations)
         if scorecard == nil {
+            if AppConfig.isDebugMode {
+                print("🔧 Initializing Scorecard for location: \(name)")
+            }
             scorecard = Scorecard()
         }
         return scorecard
     }
     
-    // MARK: - Score Calculation
+    // MARK: - Optimized Score Calculation with Caching
     
+    /// Calculates the overall score with intelligent caching
     func calculateOverallScore() -> Double {
+        // Check if we have a valid cached score
+        if isScoreCacheValid, let cachedScore = _cachedOverallScore {
+            if AppConfig.isDebugMode {
+                print("⚡ Using cached score for location: \(name) - Score: \(cachedScore)")
+            }
+            return cachedScore
+        }
+        
+        if AppConfig.isDebugMode {
+            print("🔄 Calculating score for location: \(name)")
+        }
+        
+        // Calculate and cache the new score
+        let newScore = calculateOverallScoreInternal()
+        
+        // Cache the result
+        _cachedOverallScore = newScore
+        _lastScoreCalculation = Date()
+        
+        if AppConfig.isDebugMode {
+            print("✅ Score calculated and cached for location: \(name) - Score: \(newScore)")
+        }
+        
+        return newScore
+    }
+    
+    /// Internal score calculation method (separated for caching logic)
+    private func calculateOverallScoreInternal() -> Double {
         guard let generalMetrics = generalMetrics else {
             return 0.0
         }
@@ -120,6 +196,21 @@ final class Location: @unchecked Sendable {
         
         // Convert from 0-1 scale back to 0-5 scale for consistency
         return generalScore * 5.0
+    }
+    
+    /// Forces a score recalculation and cache update
+    func recalculateScore() -> Double {
+        invalidateScoreCache()
+        return calculateOverallScore()
+    }
+    
+    /// Gets the cached score without calculation (for UI display)
+    var cachedOverallScore: Double {
+        if let cached = _cachedOverallScore {
+            return cached
+        }
+        // If no cache, calculate and cache
+        return calculateOverallScore()
     }
     
     private func calculateGeneralScore() -> Double {
@@ -209,6 +300,62 @@ final class Location: @unchecked Sendable {
             guard let residentialMetrics = residentialMetrics else { return false }
             return residentialMetrics.getRatedMetricCount() > 0
         }
+    }
+    
+    // MARK: - Metric Change Detection
+    
+    /// Call this method when metrics are updated to invalidate cache
+    func metricsDidChange() {
+        invalidateScoreCache()
+    }
+    
+    /// Clears the score cache to free memory
+    func clearScoreCache() {
+        invalidateScoreCache()
+    }
+    
+    /// Gets the cache age in seconds
+    var cacheAge: TimeInterval? {
+        guard let lastCalc = _lastScoreCalculation else { return nil }
+        return Date().timeIntervalSince(lastCalc)
+    }
+    
+    /// Checks if any metrics have been initialized (for performance monitoring)
+    var hasInitializedMetrics: Bool {
+        return generalMetrics != nil || 
+               officeMetrics != nil || 
+               hospitalMetrics != nil || 
+               schoolMetrics != nil || 
+               residentialMetrics != nil ||
+               financials != nil ||
+               scorecard != nil
+    }
+    
+    /// Gets the count of initialized metrics (for debugging)
+    var initializedMetricsCount: Int {
+        var count = 0
+        if generalMetrics != nil { count += 1 }
+        if officeMetrics != nil { count += 1 }
+        if hospitalMetrics != nil { count += 1 }
+        if schoolMetrics != nil { count += 1 }
+        if residentialMetrics != nil { count += 1 }
+        if financials != nil { count += 1 }
+        if scorecard != nil { count += 1 }
+        return count
+    }
+    
+    /// Checks if the score is cached (for debugging)
+    var isScoreCached: Bool {
+        return _cachedOverallScore != nil
+    }
+    
+    /// Gets cache info for debugging
+    var cacheInfo: String {
+        if let cached = _cachedOverallScore, let lastCalc = _lastScoreCalculation {
+            let age = Date().timeIntervalSince(lastCalc)
+            return "Cached: \(cached) (age: \(String(format: "%.1f", age))s)"
+        }
+        return "Not cached"
     }
 }
 
