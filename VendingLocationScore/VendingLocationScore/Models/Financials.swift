@@ -8,6 +8,7 @@ final class Financials {
     // MARK: - Input Metrics (User or Defaulted)
     
     // Traffic and conversion metrics
+    var footTrafficDaily: Int? // Daily foot traffic (editable in financials view)
     var capturePct: Double? // % of passers who buy (module default; editable)
     var days: Int? // open days per month (e.g., 30)
     
@@ -27,6 +28,7 @@ final class Financials {
     var capex: Double? // installed equipment/fit-out cost (optional, for payback)
     
     // Notes for each metric
+    var footTrafficDailyNotes: String?
     var capturePctNotes: String?
     var daysNotes: String?
     var avgTicketNotes: String?
@@ -41,6 +43,7 @@ final class Financials {
         self.id = UUID()
         
         // Initialize with sensible defaults
+        self.footTrafficDaily = 100 // 100 daily foot traffic
         self.capturePct = 0.05 // 5% default capture rate
         self.days = 30 // 30 days per month
         self.avgTicket = 2.50 // $2.50 default ticket
@@ -52,6 +55,7 @@ final class Financials {
         self.capex = 0.0 // No capex by default
         
         // Initialize notes
+        self.footTrafficDailyNotes = ""
         self.capturePctNotes = ""
         self.daysNotes = ""
         self.avgTicketNotes = ""
@@ -175,6 +179,11 @@ final class Financials {
     }
     
     // MARK: - Update Methods
+    
+    func updateFootTrafficDaily(_ value: Int, notes: String) {
+        self.footTrafficDaily = max(0, value)
+        self.footTrafficDailyNotes = notes
+    }
     
     func updateCapturePct(_ value: Double, notes: String) {
         self.capturePct = max(0.0, min(1.0, value)) // Ensure 0-100% range

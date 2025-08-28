@@ -7,7 +7,7 @@ struct LocationEvaluationView: View {
     
     let location: Location
     @State private var selectedTab = 0
-    @State private var refreshTrigger = UUID() // Triggers view refresh
+
     
     var body: some View {
         NavigationStack {
@@ -18,7 +18,6 @@ struct LocationEvaluationView: View {
                         Text("Dashboard")
                     }
                     .tag(0)
-                    .id(refreshTrigger) // Forces refresh when data changes
                 
                 GeneralMetricsView(location: location, onDataChanged: refreshData)
                     .tabItem {
@@ -26,12 +25,10 @@ struct LocationEvaluationView: View {
                         Text("Metrics")
                     }
                     .tag(1)
-                    .id(refreshTrigger) // Forces refresh when data changes
                 
                 // Module-specific metrics tab
                 moduleMetricsTab
                     .tag(2)
-                    .id(refreshTrigger) // Forces refresh when data changes
                 
                 FinancialsView(location: location, onDataChanged: refreshData)
                     .tabItem {
@@ -39,7 +36,6 @@ struct LocationEvaluationView: View {
                         Text("Financials")
                     }
                     .tag(3)
-                    .id(refreshTrigger) // Forces refresh when data changes
             }
             .navigationTitle(location.name)
             .navigationBarTitleDisplayMode(.large)
@@ -82,8 +78,24 @@ struct LocationEvaluationView: View {
     }
     
     private func refreshData() {
-        // Trigger a refresh of all tabs
-        refreshTrigger = UUID()
+        // Save any pending changes to the context
+        do {
+            try context.save()
+            print("✅ Context saved successfully during refresh")
+        } catch {
+            print("❌ Failed to save context during refresh: \(error)")
+        }
+        
+        // Force a refresh by updating the location's timestamp
+        // This will trigger SwiftUI to refresh views that depend on this data
+        location.updatedAt = Date()
+        
+        // Save again to persist the timestamp change
+        do {
+            try context.save()
+        } catch {
+            print("❌ Failed to save timestamp update: \(error)")
+        }
     }
     
     private func saveChanges() {

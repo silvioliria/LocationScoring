@@ -22,9 +22,16 @@ struct FinancialsView: View {
                         HStack {
                             Text("Daily Foot Traffic:")
                             Spacer()
-                            Text("\(location.generalMetrics?.footTrafficDaily ?? 0)")
+                            TextField("100", value: footTrafficBinding, format: .number)
+                                .keyboardType(.numberPad)
+                                .textFieldStyle(RoundedBorderTextFieldStyle())
+                                .frame(width: 80)
+                        }
+                        
+                        if let notes = localFinancials?.footTrafficDailyNotes, !notes.isEmpty {
+                            Text(notes)
+                                .font(.caption)
                                 .foregroundColor(.secondary)
-                                .font(.system(.body, design: .monospaced))
                         }
                         
                         HStack {
@@ -303,8 +310,38 @@ struct FinancialsView: View {
             .padding()
         }
         .navigationTitle("Financials")
+        .toolbar {
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                Button("Save") {
+                    updateFinancials()
+                }
+                .fontWeight(.semibold)
+            }
+            
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    hideKeyboard()
+                }
+                .fontWeight(.semibold)
+            }
+        }
+        .gesture(
+            DragGesture()
+                .onEnded { value in
+                    if value.translation.height > 50 {
+                        hideKeyboard()
+                    }
+                }
+        )
         .onAppear {
             loadFinancials()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave)) { _ in
+            // Refresh financials when data changes (including general metrics updates)
+            DispatchQueue.main.async {
+                loadFinancials()
+            }
         }
         .alert("Financials Updated", isPresented: $showingAlert) {
             Button("OK") { }
@@ -315,13 +352,31 @@ struct FinancialsView: View {
     
     // MARK: - Computed Bindings
     
+    private var footTrafficBinding: Binding<Int> {
+        Binding(
+            get: { localFinancials?.footTrafficDaily ?? 100 },
+            set: { newValue in
+                ensureFinancialsExist()
+                localFinancials?.updateFootTrafficDaily(newValue, notes: localFinancials?.footTrafficDailyNotes ?? "")
+                
+                // Sync back to general metrics - update the foot traffic rating
+                if let generalMetrics = location.generalMetrics {
+                    let newRating = getFootTrafficRating(from: newValue)
+                    generalMetrics.updateRating(for: .footTraffic, rating: newRating)
+                }
+                
+                // Don't call updateFinancials() immediately - let user finish editing
+            }
+        )
+    }
+    
     private var capturePctBinding: Binding<Double> {
         Binding(
             get: { localFinancials?.capturePct ?? 0.05 },
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateCapturePct(newValue, notes: localFinancials?.capturePctNotes ?? "")
-                updateFinancials()
+                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
@@ -332,7 +387,7 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateDays(newValue, notes: localFinancials?.daysNotes ?? "")
-                updateFinancials()
+                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
@@ -343,7 +398,7 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateAvgTicket(newValue, notes: localFinancials?.avgTicketNotes ?? "")
-                updateFinancials()
+                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
@@ -354,7 +409,7 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateCogs(newValue, notes: localFinancials?.cogsNotes ?? "")
-                updateFinancials()
+                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
@@ -365,7 +420,7 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateVariableCosts(newValue, notes: localFinancials?.variableCostsNotes ?? "")
-                updateFinancials()
+                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
@@ -376,7 +431,7 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateRouteVisitCost(newValue, notes: localFinancials?.routeVisitCostNotes ?? "")
-                updateFinancials()
+                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
@@ -387,7 +442,7 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateRouteVisits(newValue, notes: localFinancials?.routeVisitsNotes ?? "")
-                updateFinancials()
+                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
@@ -398,7 +453,7 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateCommissionPct(newValue, notes: localFinancials?.commissionPctNotes ?? "")
-                updateFinancials()
+                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
@@ -409,7 +464,7 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateCapex(newValue, notes: localFinancials?.capexNotes ?? "")
-                updateFinancials()
+                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
@@ -417,7 +472,7 @@ struct FinancialsView: View {
     // MARK: - Calculated Values
     
     private var calculatedTxDay: Double {
-        let footTraffic = Double(location.generalMetrics?.footTrafficDaily ?? 0)
+        let footTraffic = Double(localFinancials?.footTrafficDaily ?? 100)
         let capturePct = localFinancials?.capturePct ?? 0.05
         return footTraffic * capturePct
     }
@@ -484,14 +539,60 @@ struct FinancialsView: View {
     
     // MARK: - Helper Methods
     
+    /// Converts foot traffic rating (1-5) to the floor value of the corresponding range
+    private func getFootTrafficFloorValue(from rating: Int) -> Int {
+        switch rating {
+        case 1: return 1      // < 100 -> use 1 as floor
+        case 2: return 100    // 100-200 -> use 100 as floor
+        case 3: return 200    // 200-350 -> use 200 as floor
+        case 4: return 350    // 350-500 -> use 350 as floor
+        case 5: return 500    // > 500 -> use 500 as floor
+        default: return 100   // Default fallback
+        }
+    }
+    
+    /// Converts foot traffic value back to the corresponding rating (1-5)
+    private func getFootTrafficRating(from value: Int) -> Int {
+        switch value {
+        case 0..<100: return 1      // < 100
+        case 100..<200: return 2    // 100-200
+        case 200..<350: return 3    // 200-350
+        case 350..<500: return 4    // 350-500
+        case 500...: return 5       // > 500
+        default: return 1           // Default fallback
+        }
+    }
+    
     private func ensureFinancialsExist() {
         if localFinancials == nil {
             localFinancials = Financials()
+            // Set foot traffic from general metrics rating if available, otherwise use raw value
+            if let rating = location.generalMetrics?.footTrafficRating, rating > 0 {
+                localFinancials?.footTrafficDaily = getFootTrafficFloorValue(from: rating)
+            } else {
+                localFinancials?.footTrafficDaily = location.generalMetrics?.footTrafficDaily ?? 100
+            }
+        } else if localFinancials?.footTrafficDaily == 0 {
+            // If financials exist but foot traffic is still default, update it from rating
+            if let rating = location.generalMetrics?.footTrafficRating, rating > 0 {
+                localFinancials?.footTrafficDaily = getFootTrafficFloorValue(from: rating)
+            } else {
+                localFinancials?.footTrafficDaily = location.generalMetrics?.footTrafficDaily ?? 100
+            }
         }
     }
     
     private func loadFinancials() {
         localFinancials = location.financials
+        
+        // Initialize foot traffic from general metrics rating if not already set or if it's still the default value (0)
+        if localFinancials?.footTrafficDaily == nil || localFinancials?.footTrafficDaily == 0 {
+            if let rating = location.generalMetrics?.footTrafficRating, rating > 0 {
+                localFinancials?.footTrafficDaily = getFootTrafficFloorValue(from: rating)
+            } else {
+                localFinancials?.footTrafficDaily = location.generalMetrics?.footTrafficDaily ?? 100
+            }
+        }
     }
     
     private func updateFinancials() {
@@ -526,6 +627,10 @@ struct FinancialsView: View {
     
     private func formatCurrency(_ value: Double) -> String {
         return value.formatted(.currency(code: "USD"))
+    }
+    
+    private func hideKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 

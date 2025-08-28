@@ -40,11 +40,10 @@ struct MetricDetailView: View {
                             metricType: metricType
                         )
                         .onChange(of: selectedRating) { _, newValue in
-                            // Cancel previous auto-save task
+                            // Simple auto-save with delay
                             autoSaveTask?.cancel()
-                            // Start new auto-save task with delay
                             autoSaveTask = Task {
-                                try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 second delay
+                                try? await Task.sleep(nanoseconds: 1_000_000_000) // 1 second delay
                                 if !Task.isCancelled {
                                     await autoSaveMetric()
                                 }
@@ -54,11 +53,10 @@ struct MetricDetailView: View {
                         // Notes section
                         NotesSection(notes: $notes)
                             .onChange(of: notes) { _, newValue in
-                                // Cancel previous auto-save task
+                                // Simple auto-save with delay
                                 autoSaveTask?.cancel()
-                                // Start new auto-save task with delay
                                 autoSaveTask = Task {
-                                    try? await Task.sleep(nanoseconds: 1_000_000_000) // 1 second delay for notes
+                                    try? await Task.sleep(nanoseconds: 2_000_000_000) // 2 second delay for notes
                                     if !Task.isCancelled {
                                         await autoSaveMetric()
                                     }
@@ -105,9 +103,6 @@ struct MetricDetailView: View {
                     }
                     .fontWeight(.semibold)
                 }
-            }
-            .onTapGesture {
-                hideKeyboard()
             }
             .gesture(
                 DragGesture()
