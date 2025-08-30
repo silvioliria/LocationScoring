@@ -167,6 +167,9 @@ struct MetricDetailView: View {
                 notes: notes
             )
             
+            // Invalidate score cache to ensure widget updates
+            location.metricsDidChange()
+            
             // Update timestamp
             location.updatedAt = Date()
             
@@ -209,6 +212,9 @@ struct MetricDetailView: View {
                 rating: selectedRating,
                 notes: notes
             )
+            
+            // Invalidate score cache to ensure widget updates
+            location.metricsDidChange()
             
             // Update timestamp
             location.updatedAt = Date()
