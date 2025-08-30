@@ -39,8 +39,8 @@ struct GeneralMetricsView: View {
                             VStack(spacing: 12) {
                                 GeneralMetricRowView(
                                     title: "Foot Traffic",
-                                    rating: location.generalMetrics?.getRating(for: .footTraffic) ?? 0,
-                                    notes: location.generalMetrics?.getNotes(for: .footTraffic) ?? "",
+                                    rating: location.generalMetrics?.footTrafficRating ?? 0,
+                                    notes: location.generalMetrics?.footTrafficNotes ?? "",
                                     metricType: .footTraffic,
                                     onTap: { selectedMetric = .footTraffic },
                                     isComputed: false
@@ -48,8 +48,8 @@ struct GeneralMetricsView: View {
                                 
                                 GeneralMetricRowView(
                                     title: "Target Demographics",
-                                    rating: location.generalMetrics?.getRating(for: .targetDemographic) ?? 0,
-                                    notes: location.generalMetrics?.getNotes(for: .targetDemographic) ?? "",
+                                    rating: location.generalMetrics?.targetDemographicRating ?? 0,
+                                    notes: location.generalMetrics?.targetDemographicNotes ?? "",
                                     metricType: .targetDemographic,
                                     onTap: { selectedMetric = .targetDemographic },
                                     isComputed: false
@@ -67,8 +67,8 @@ struct GeneralMetricsView: View {
                             VStack(spacing: 12) {
                                 GeneralMetricRowView(
                                     title: "Competition",
-                                    rating: location.generalMetrics?.getRating(for: .competition) ?? 0,
-                                    notes: location.generalMetrics?.getNotes(for: .competition) ?? "",
+                                    rating: location.generalMetrics?.competitionRating ?? 0,
+                                    notes: location.generalMetrics?.competitionNotes ?? "",
                                     metricType: .competition,
                                     onTap: { selectedMetric = .competition },
                                     isComputed: false
@@ -76,8 +76,8 @@ struct GeneralMetricsView: View {
                                 
                                 GeneralMetricRowView(
                                     title: "Parking & Transit",
-                                    rating: location.generalMetrics?.getRating(for: .parkingTransit) ?? 0,
-                                    notes: location.generalMetrics?.getNotes(for: .parkingTransit) ?? "",
+                                    rating: location.generalMetrics?.parkingTransitRating ?? 0,
+                                    notes: location.generalMetrics?.parkingTransitNotes ?? "",
                                     metricType: .parkingTransit,
                                     onTap: { selectedMetric = .parkingTransit },
                                     isComputed: false
@@ -95,8 +95,8 @@ struct GeneralMetricsView: View {
                             VStack(spacing: 12) {
                                 GeneralMetricRowView(
                                     title: "Security",
-                                    rating: location.generalMetrics?.getRating(for: .security) ?? 0,
-                                    notes: location.generalMetrics?.getNotes(for: .security) ?? "",
+                                    rating: location.generalMetrics?.securityRating ?? 0,
+                                    notes: location.generalMetrics?.securityNotes ?? "",
                                     metricType: .security,
                                     onTap: { selectedMetric = .security },
                                     isComputed: false
@@ -104,8 +104,8 @@ struct GeneralMetricsView: View {
                                 
                                 GeneralMetricRowView(
                                     title: "Visibility",
-                                    rating: location.generalMetrics?.getRating(for: .visibility) ?? 0,
-                                    notes: location.generalMetrics?.getNotes(for: .visibility) ?? "",
+                                    rating: location.generalMetrics?.visibilityRating ?? 0,
+                                    notes: location.generalMetrics?.visibilityNotes ?? "",
                                     metricType: .visibility,
                                     onTap: { selectedMetric = .visibility },
                                     isComputed: false
@@ -123,8 +123,8 @@ struct GeneralMetricsView: View {
                             VStack(spacing: 12) {
                                 GeneralMetricRowView(
                                     title: "Amenities",
-                                    rating: location.generalMetrics?.getRating(for: .amenities) ?? 0,
-                                    notes: location.generalMetrics?.getNotes(for: .amenities) ?? "",
+                                    rating: location.generalMetrics?.amenitiesRating ?? 0,
+                                    notes: location.generalMetrics?.amenitiesNotes ?? "",
                                     metricType: .amenities,
                                     onTap: { selectedMetric = .amenities },
                                     isComputed: false
@@ -132,8 +132,8 @@ struct GeneralMetricsView: View {
                                 
                                 GeneralMetricRowView(
                                     title: "Commission",
-                                    rating: location.generalMetrics?.getRating(for: .hostCommission) ?? 0,
-                                    notes: location.generalMetrics?.getNotes(for: .hostCommission) ?? "",
+                                    rating: location.generalMetrics?.hostCommissionRating ?? 0,
+                                    notes: location.generalMetrics?.hostCommissionNotes ?? "",
                                     metricType: .hostCommission,
                                     onTap: { selectedMetric = .hostCommission },
                                     isComputed: false
