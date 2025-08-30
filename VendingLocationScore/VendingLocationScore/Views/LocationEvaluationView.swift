@@ -205,21 +205,9 @@ struct LocationEvaluationView: View {
     
 
     
-    // MARK: - Enhanced Save with Context Validation
+    // MARK: - Save Context
     
     private func validateAndSaveContext() throws {
-        // Ensure all required properties are valid
-        if !location.isValid {
-            location.forceValidationAndRepair()
-        }
-        
-        // Validate metrics before saving
-        if !location.validateBeforeOperation() {
-            throw NSError(domain: "LocationValidation", code: 1, userInfo: [
-                NSLocalizedDescriptionKey: "Location validation failed before saving"
-            ])
-        }
-        
         // Update timestamp
         location.updatedAt = Date()
         

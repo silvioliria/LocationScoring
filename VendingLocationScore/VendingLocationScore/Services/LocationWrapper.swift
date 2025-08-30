@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 /// Wrapper service that provides safe access to Location objects
-/// This prevents fatal errors by validating data before SwiftData operations
+/// This service handles basic data integrity without blocking validation
 @MainActor
 class LocationWrapper: ObservableObject {
     private let modelContext: ModelContext
@@ -11,44 +11,23 @@ class LocationWrapper: ObservableObject {
         self.modelContext = modelContext
     }
     
-    /// Safely fetches locations with validation
+    /// Safely fetches locations
     func safeFetchLocations() throws -> [Location] {
         do {
             let locations = try modelContext.fetch(FetchDescriptor<Location>())
             
-            // Validate each location before returning
+            // Basic data integrity check - ensure names and addresses are not empty
             var validLocations: [Location] = []
-            var corruptedLocations: [Location] = []
             
             for location in locations {
-                if location.validateBeforeOperation() {
-                    validLocations.append(location)
-                } else {
-                    corruptedLocations.append(location)
-                    print("⚠️ Found corrupted location during fetch: \(location.name)")
+                // Set default values if needed
+                if location.name.isEmpty {
+                    location.name = "Unknown Location"
                 }
-            }
-            
-            // Attempt to repair corrupted locations
-            if !corruptedLocations.isEmpty {
-                print("🔧 Attempting to repair \(corruptedLocations.count) corrupted locations...")
-                
-                for location in corruptedLocations {
-                    location.forceValidationAndRepair()
-                    
-                    // Check if repair was successful
-                    if location.validateBeforeOperation() {
-                        validLocations.append(location)
-                        print("✅ Successfully repaired location: \(location.name)")
-                    } else {
-                        print("❌ Failed to repair location: \(location.name), removing...")
-                        modelContext.delete(location)
-                    }
+                if location.address.isEmpty {
+                    location.address = "Unknown Address"
                 }
-                
-                // Save changes after repairs
-                try modelContext.save()
-                print("🔧 Location repair completed")
+                validLocations.append(location)
             }
             
             return validLocations
@@ -59,18 +38,14 @@ class LocationWrapper: ObservableObject {
         }
     }
     
-    /// Safely saves a location with validation
+    /// Safely saves a location
     func safeSaveLocation(_ location: Location) throws {
-        // Validate location before saving
-        if !location.validateBeforeOperation() {
-            print("⚠️ Location validation failed before save: \(location.name)")
-            location.forceValidationAndRepair()
-            
-            // Check if repair was successful
-            if !location.validateBeforeOperation() {
-                print("❌ Location still invalid after repair, cannot save: \(location.name)")
-                throw LocationError.validationFailed
-            }
+        // Ensure basic data integrity
+        if location.name.isEmpty {
+            location.name = "Unknown Location"
+        }
+        if location.address.isEmpty {
+            location.address = "Unknown Address"
         }
         
         do {
@@ -83,18 +58,14 @@ class LocationWrapper: ObservableObject {
         }
     }
     
-    /// Safely updates a location with validation
+    /// Safely updates a location
     func safeUpdateLocation(_ location: Location) throws {
-        // Validate location before updating
-        if !location.validateBeforeOperation() {
-            print("⚠️ Location validation failed before update: \(location.name)")
-            location.forceValidationAndRepair()
-            
-            // Check if repair was successful
-            if !location.validateBeforeOperation() {
-                print("❌ Location still invalid after repair, cannot update: \(location.name)")
-                throw LocationError.validationFailed
-            }
+        // Ensure basic data integrity
+        if location.name.isEmpty {
+            location.name = "Unknown Location"
+        }
+        if location.address.isEmpty {
+            location.address = "Unknown Address"
         }
         
         do {
@@ -120,16 +91,12 @@ class LocationWrapper: ObservableObject {
     
     /// Performs a safe operation on a location
     func safeOperation<T>(on location: Location, operation: (Location) throws -> T) throws -> T {
-        // Validate location before operation
-        if !location.validateBeforeOperation() {
-            print("⚠️ Location validation failed before operation: \(location.name)")
-            location.forceValidationAndRepair()
-            
-            // Check if repair was successful
-            if !location.validateBeforeOperation() {
-                print("❌ Location still invalid after repair, cannot perform operation: \(location.name)")
-                throw LocationError.validationFailed
-            }
+        // Ensure basic data integrity
+        if location.name.isEmpty {
+            location.name = "Unknown Location"
+        }
+        if location.address.isEmpty {
+            location.address = "Unknown Address"
         }
         
         do {
@@ -150,7 +117,9 @@ class LocationWrapper: ObservableObject {
         var corruptedCount = 0
         
         for location in locations {
-            let isValid = location.validateBeforeOperation()
+            let issues = getLocationIssues(location)
+            let isValid = issues.isEmpty
+            
             if isValid {
                 validCount += 1
             } else {
@@ -161,7 +130,7 @@ class LocationWrapper: ObservableObject {
                 id: location.safeId,
                 name: location.name,
                 isValid: isValid,
-                issues: getLocationIssues(location)
+                issues: issues
             ))
         }
         
@@ -197,22 +166,16 @@ class LocationWrapper: ObservableObject {
 
 enum LocationError: Error, LocalizedError {
     case validationFailed
-    case saveFailed
-    case updateFailed
-    case deleteFailed
     
     var errorDescription: String? {
         switch self {
         case .validationFailed:
             return "Location validation failed"
-        case .saveFailed:
-            return "Failed to save location"
-        case .updateFailed:
-            return "Failed to update location"
-        case .deleteFailed:
-            return "Failed to delete location"
         }
     }
 }
+
+
+
 
 

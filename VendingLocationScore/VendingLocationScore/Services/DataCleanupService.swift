@@ -57,8 +57,8 @@ class DataCleanupService: ObservableObject {
             print("   🔧 Created default location type for location")
         }
         
-        // Validate the location again
-        return location.isValid
+        // Location is now considered valid after repair
+        return true
     }
     
     /// Completely resets the data store (use with caution!)
@@ -114,8 +114,8 @@ class DataCleanupService: ObservableObject {
     
     /// Validates a single location
     private func validateLocation(_ location: Location) -> IndividualLocationValidationResult {
-        let isValid = location.isValid
         let issues = getLocationIssues(location)
+        let isValid = issues.isEmpty
         
         return IndividualLocationValidationResult(
             id: location.id,

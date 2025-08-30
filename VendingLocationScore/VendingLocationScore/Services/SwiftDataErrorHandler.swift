@@ -49,9 +49,16 @@ class SwiftDataErrorHandler: ObservableObject {
             let locations = try modelContext.fetch(FetchDescriptor<Location>())
             
             for location in locations {
-                if !location.validateBeforeOperation() {
-                    logger.warning("Found corrupted location: \(location.name)")
-                    location.forceValidationAndRepair()
+                // Basic validation - check for empty names or addresses
+                if location.name.isEmpty || location.address.isEmpty {
+                    logger.warning("Found location with missing data: \(location.name)")
+                    // Set default values if needed
+                    if location.name.isEmpty {
+                        location.name = "Unknown Location"
+                    }
+                    if location.address.isEmpty {
+                        location.address = "Unknown Address"
+                    }
                 }
             }
             

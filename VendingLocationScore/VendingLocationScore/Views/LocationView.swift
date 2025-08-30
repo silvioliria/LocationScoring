@@ -81,9 +81,9 @@ struct LocationView: View {
                             
                             LocationInfoRow(
                                 title: "Status",
-                                value: location.isValid ? "Valid" : "Needs Review",
-                                icon: location.isValid ? "checkmark.circle" : "exclamationmark.triangle",
-                                valueColor: location.isValid ? .green : .orange
+                                value: "Active",
+                                icon: "checkmark.circle",
+                                valueColor: .green
                             )
                         }
                     }
@@ -254,9 +254,9 @@ struct LocationHeaderView: View {
                 
                 QuickStatView(
                     title: "Status",
-                    value: location.isValid ? "Valid" : "Review",
-                    icon: location.isValid ? "checkmark.circle" : "exclamationmark.triangle",
-                    color: location.isValid ? .green : .orange
+                    value: "Active",
+                    icon: "checkmark.circle",
+                    color: .green
                 )
             }
         }

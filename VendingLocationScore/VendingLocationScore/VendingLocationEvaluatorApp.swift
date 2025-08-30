@@ -3,17 +3,11 @@ import SwiftData
 
 @main
 struct VendingLocationEvaluatorApp: App {
-    @State private var isDataCleanupComplete = false
     
     var body: some Scene {
         WindowGroup {
-            if isDataCleanupComplete {
-                ContentView()
-                    .modelContainer(createModelContainer())
-            } else {
-                DataCleanupView(isComplete: $isDataCleanupComplete)
-                    .modelContainer(createModelContainer())
-            }
+            ContentView()
+                .modelContainer(createModelContainer())
         }
     }
     
