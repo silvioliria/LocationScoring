@@ -30,23 +30,30 @@ struct LocationEvaluationView: View {
                     }
                     .tag(0)
                 
+                LocationView(location: location, onDataChanged: refreshData)
+                    .tabItem {
+                        Image(systemName: "location")
+                        Text("Location")
+                    }
+                    .tag(1)
+                
                 GeneralMetricsView(location: location, onDataChanged: refreshData)
                     .tabItem {
                         Image(systemName: "chart.bar.xaxis")
                         Text("Metrics")
                     }
-                    .tag(1)
+                    .tag(2)
                 
                 // Module-specific metrics tab
                 moduleMetricsTab
-                    .tag(2)
+                    .tag(3)
                 
                 FinancialsView(location: location, onDataChanged: refreshData)
                     .tabItem {
                         Image(systemName: "chart.line.uptrend.xyaxis")
                         Text("Financials")
                     }
-                    .tag(3)
+                    .tag(4)
             }
 
             .navigationTitle(location.name)
