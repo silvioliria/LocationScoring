@@ -330,9 +330,9 @@ struct CompactGeneralScoreWidget: View {
     }
     
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 12) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text("Metrics Score")
                         .font(.headline)
                         .fontWeight(.semibold)
@@ -353,13 +353,13 @@ struct CompactGeneralScoreWidget: View {
                 ReusableGaugeView(
                     score: overallScore,
                     maxScore: 5.0,
-                    size: .medium,
+                    size: .small,
                     showBackground: true,
                     animate: true
                 )
             }
         }
-        .padding(20)
+        .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 12)
                 .fill(Color(.secondarySystemGroupedBackground))

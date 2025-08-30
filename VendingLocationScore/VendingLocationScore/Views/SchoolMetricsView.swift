@@ -211,36 +211,36 @@ struct CompactSchoolScoreWidget: View {
     }
     
     var body: some View {
-        VStack(spacing: 16) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Metrics Score")
-                        .font(.headline)
-                        .fontWeight(.semibold)
-                    
-                    if overallScore > 0 {
-                        Text("Based on rated metrics")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    } else {
-                        Text("Rate at least 3 metrics")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                        VStack(spacing: 12) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Metrics Score")
+                                .font(.headline)
+                                .fontWeight(.semibold)
+                            
+                            if overallScore > 0 {
+                                Text("Based on rated metrics")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            } else {
+                                Text("Rate at least 3 metrics")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                        
+                        Spacer()
+                        
+                        ReusableGaugeView(
+                            score: overallScore,
+                            maxScore: 5.0,
+                            size: .small,
+                            showBackground: true,
+                            animate: true
+                        )
                     }
                 }
-                
-                Spacer()
-                
-                ReusableGaugeView(
-                    score: overallScore,
-                    maxScore: 5.0,
-                    size: .medium,
-                    showBackground: true,
-                    animate: true
-                )
-            }
-        }
-        .padding(20)
+                .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 12)
                 .fill(Color(.secondarySystemGroupedBackground))
