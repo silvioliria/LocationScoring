@@ -13,7 +13,7 @@ struct LocationEvaluationView: View {
     @Environment(\.dismiss) private var dismiss
     
     let location: Location
-    @State private var selectedTab = 0
+    @State private var selectedTab = 1
     @State private var isSaving = false
     @State private var saveAlertMessage: String = ""
     @State private var showSaveAlert = false
@@ -23,17 +23,17 @@ struct LocationEvaluationView: View {
     var body: some View {
         NavigationStack {
             TabView(selection: $selectedTab) {
-                DashboardView(location: location, selectedTab: $selectedTab)
-                    .tabItem {
-                        Image(systemName: "gauge")
-                        Text("Dashboard")
-                    }
-                    .tag(0)
-                
                 LocationView(location: location, onDataChanged: refreshData)
                     .tabItem {
                         Image(systemName: "location")
                         Text("Location")
+                    }
+                    .tag(0)
+                
+                DashboardView(location: location, selectedTab: $selectedTab)
+                    .tabItem {
+                        Image(systemName: "gauge")
+                        Text("Dashboard")
                     }
                     .tag(1)
                 
