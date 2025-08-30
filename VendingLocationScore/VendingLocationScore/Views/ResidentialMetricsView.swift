@@ -10,10 +10,21 @@ struct ResidentialMetricsView: View {
     
     var body: some View {
         VStack(spacing: 0) {
+            // Sticky Score Widget at the top
+            CompactResidentialScoreWidget(location: location)
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
+                .padding(.bottom, 5)
+            
+            // Visual separator
+            Divider()
+                .padding(.horizontal, 20)
+            
+            // Scrollable Metrics Sections
             ScrollView {
                 VStack(spacing: 20) {
-                    // Overall Score Widget
-                    CompactResidentialScoreWidget(location: location)
+                    // Add top padding for scrollable content
+                    Color.clear.frame(height: 10)
                     
                     // Property Metrics Section
                     MetricsSectionCard(
