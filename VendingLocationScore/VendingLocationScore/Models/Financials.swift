@@ -43,7 +43,7 @@ final class Financials {
         self.id = UUID()
         
         // Initialize with sensible defaults
-        self.footTrafficDaily = 100 // 100 daily foot traffic
+        self.footTrafficDaily = nil // Start as unknown instead of assuming 100
         self.capturePct = 0.05 // 5% default capture rate
         self.days = 30 // 30 days per month
         self.avgTicket = 2.50 // $2.50 default ticket
@@ -234,7 +234,16 @@ final class Financials {
     
     func updateRevenueProjection(_ value: Double, notes: String) {
         // This is now read-only, but we can update avgTicket as a proxy
-        updateAvgTicket(value / (Double(days ?? 30) * (capturePct ?? 0.15)), notes: notes)
+        let daysValue = Double(days ?? 30)
+        let capturePctValue = capturePct ?? 0.15
+        let denominator = daysValue * capturePctValue
+        
+        guard denominator > 0 else {
+            // Cannot calculate with zero denominator
+            return
+        }
+        
+        updateAvgTicket(value / denominator, notes: notes)
     }
     
     func updateCostProjection(_ value: Double, notes: String) {
@@ -242,7 +251,16 @@ final class Financials {
         let totalCosts = value
         let routeAndCommission = routeCostsMonthly + commissionMonthly
         let remainingCosts = totalCosts - routeAndCommission
-        let costPerVend = remainingCosts / (Double(days ?? 30) * (capturePct ?? 0.15))
+        let daysValue = Double(days ?? 30)
+        let capturePctValue = capturePct ?? 0.15
+        let denominator = daysValue * capturePctValue
+        
+        guard denominator > 0 else {
+            // Cannot calculate with zero denominator
+            return
+        }
+        
+        let costPerVend = remainingCosts / denominator
         updateCogs(max(0.0, costPerVend - (variableCosts ?? 0.25)), notes: notes)
     }
     
@@ -250,12 +268,18 @@ final class Financials {
         // This is now read-only, but we can update capturePct as a proxy
         let targetMargin = value / 100.0
         let avgTicketValue = avgTicket ?? 2.50
-        let daysValue = days ?? 30
+        let daysValue = Double(days ?? 30)
         let cogsValue = cogs ?? 0.75
         let variableCostsValue = variableCosts ?? 0.25
-        let capturePctValue = capturePct ?? 0.15
         
-        let newCapturePct = (routeCostsMonthly / Double(daysValue)) / (avgTicketValue * (1 - commissionPct - targetMargin) - (cogsValue + variableCostsValue))
+        let denominator = avgTicketValue * (1 - commissionPct - targetMargin) - (cogsValue + variableCostsValue)
+        
+        guard denominator != 0 else {
+            // Cannot calculate with zero denominator
+            return
+        }
+        
+        let newCapturePct = (routeCostsMonthly / daysValue) / denominator
         updateCapturePct(max(0.0, min(1.0, newCapturePct)), notes: notes)
     }
     
@@ -271,6 +295,12 @@ final class Financials {
         let targetROI = value / 100.0
         let annualNet = netMonthly * 12
         let totalCosts = (capex ?? 0.0) + (productCostsMonthly + routeCostsMonthly + commissionMonthly)
+        
+        guard grossMonthly > 0 else {
+            // Cannot calculate with zero gross monthly
+            return
+        }
+        
         let newCommissionPct = (grossMonthly - (annualNet / targetROI) - productCostsMonthly - routeCostsMonthly) / grossMonthly
         updateCommissionPct(max(0.0, min(1.0, newCommissionPct)), notes: notes)
     }

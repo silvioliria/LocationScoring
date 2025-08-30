@@ -14,64 +14,29 @@ struct MetricsSectionCard<Content: View>: View {
     }
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            // Clean section header without background
-            HStack(spacing: 16) {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    iconColor.opacity(0.2),
-                                    iconColor.opacity(0.1)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 44, height: 44)
-                    
-                    Image(systemName: icon)
-                        .font(.title2)
-                        .fontWeight(.semibold)
-                        .foregroundColor(iconColor)
-                }
-                
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.title3)
-                        .fontWeight(.bold)
-                        .foregroundColor(.primary)
-                    
-                    Text("Tap to rate each metric")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .italic()
-                }
-                
-                Spacer()
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-            
-            // Content with enhanced spacing
+        StickyHeaderView(
+            title: title,
+            icon: icon,
+            iconColor: iconColor,
+            backgroundColor: Color(.systemGray6).opacity(0.3)
+        ) {
             VStack(spacing: 8) {
                 content
             }
+            .padding(20)
+            .background(
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(Color(.systemGray6).opacity(0.3))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16)
+                            .stroke(
+                                Color(.systemGray4).opacity(0.2),
+                                lineWidth: 0.5
+                            )
+                    )
+            )
+            .shadow(color: .black.opacity(0.03), radius: 6, x: 0, y: 2)
         }
-        .padding(20)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color(.systemGray6).opacity(0.3))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(
-                            Color(.systemGray4).opacity(0.2),
-                            lineWidth: 0.5
-                        )
-                )
-        )
-        .shadow(color: .black.opacity(0.03), radius: 6, x: 0, y: 2)
     }
 }
 

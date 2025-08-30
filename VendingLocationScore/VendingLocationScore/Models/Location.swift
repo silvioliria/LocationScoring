@@ -5,13 +5,101 @@ import SwiftData
 // MARK: - Simplified Location Model (With SwiftData)
 
 @Model
-final class Location: @unchecked Sendable {
+final class Location {
     var id: UUID
     var name: String
     var address: String
     var comment: String
     var createdAt: Date
     var updatedAt: Date
+    
+    // MARK: - Safe ID Access
+    var safeId: UUID {
+        // Defensive programming: ensure ID is never nil or invalid
+        if id == UUID.init() || id.uuidString.isEmpty {
+            // If somehow ID is the default UUID or empty, generate a new one
+            let newId = UUID()
+            id = newId
+            print("⚠️ Generated new ID for location: \(name)")
+            return newId
+        }
+        return id
+    }
+    
+    // MARK: - Runtime Validation
+    /// Validates the Location object at runtime before any SwiftData operations
+    func validateBeforeOperation() -> Bool {
+        // Check if ID is valid
+        if id == UUID.init() || id.uuidString.isEmpty {
+            print("❌ Invalid ID detected for location: \(name)")
+            return false
+        }
+        
+        // Check if name is valid
+        if name.isEmpty {
+            print("❌ Empty name detected for location")
+            return false
+        }
+        
+        // Check if address is valid
+        if address.isEmpty {
+            print("❌ Empty address detected for location")
+            return false
+        }
+        
+        return true
+    }
+    
+    /// Forces validation and repair of the Location object
+    func forceValidationAndRepair() {
+        print("🔧 Force validating and repairing location: \(name)")
+        
+        // Fix ID if needed
+        if id == UUID.init() || id.uuidString.isEmpty {
+            id = UUID()
+            print("   ✅ Fixed invalid ID")
+        }
+        
+        // Fix name if needed
+        if name.isEmpty {
+            name = "Unknown Location"
+            print("   ✅ Fixed empty name")
+        }
+        
+        // Fix address if needed
+        if address.isEmpty {
+            address = "Unknown Address"
+            print("   ✅ Fixed empty address")
+        }
+        
+        print("🔧 Location validation and repair completed")
+    }
+    
+    /// Validates and repairs the location before any metric update
+    func validateBeforeMetricUpdate() -> Bool {
+        print("🔍 Validating location before metric update: \(name)")
+        
+        // Force validation and repair first
+        forceValidationAndRepair()
+        
+        // Additional checks for metric-related operations
+        if generalMetrics == nil {
+            print("   ⚠️ General metrics is nil, creating default")
+            generalMetrics = GeneralMetrics()
+        }
+        
+        // locationType is non-optional, so we just ensure it has a valid type
+        if locationType.type.rawValue.isEmpty {
+            print("   ⚠️ Location type is invalid, creating default")
+            locationType = LocationType(type: .office)
+        }
+        
+        // Final validation
+        let isValid = validateBeforeOperation()
+        print("🔍 Location validation result: \(isValid ? "✅ Valid" : "❌ Invalid")")
+        
+        return isValid
+    }
     
     // Location type
     var locationType: LocationType
@@ -44,6 +132,11 @@ final class Location: @unchecked Sendable {
     
     // MARK: - Score Cache Management
     
+    /// Validates that the Location object has all required properties
+    var isValid: Bool {
+        return id != UUID.init() && !name.isEmpty && !address.isEmpty
+    }
+    
     /// Invalidates the cached score when metrics change
     private func invalidateScoreCache() {
         _cachedOverallScore = nil
@@ -53,7 +146,7 @@ final class Location: @unchecked Sendable {
     
     /// Checks if the score cache is still valid
     private var isScoreCacheValid: Bool {
-        guard let cachedScore = _cachedOverallScore,
+        guard let _ = _cachedOverallScore,
               let lastCalculation = _lastScoreCalculation else {
             return false
         }
@@ -146,6 +239,26 @@ final class Location: @unchecked Sendable {
     
     /// Calculates the overall score with intelligent caching
     func calculateOverallScore() -> Double {
+        // Defensive programming: check if location is valid first
+        guard isValid else {
+            if AppConfig.isDebugMode {
+                print("⚠️ Location validation failed for: \(name)")
+            }
+            return 0.0
+        }
+        
+        // Additional runtime validation before calculation
+        if !validateBeforeOperation() {
+            print("⚠️ Runtime validation failed for location: \(name), attempting repair...")
+            forceValidationAndRepair()
+            
+            // If still invalid after repair, return 0
+            if !validateBeforeOperation() {
+                print("❌ Location still invalid after repair attempt: \(name)")
+                return 0.0
+            }
+        }
+        
         // Check if we have a valid cached score
         if isScoreCacheValid, let cachedScore = _cachedOverallScore {
             if AppConfig.isDebugMode {
@@ -158,18 +271,21 @@ final class Location: @unchecked Sendable {
             print("🔄 Calculating score for location: \(name)")
         }
         
-        // Calculate and cache the new score
+        // Calculate and cache the new score safely
         let newScore = calculateOverallScoreInternal()
         
+        // Validate the calculated score
+        let validScore = newScore.isNaN || newScore.isInfinite ? 0.0 : newScore
+        
         // Cache the result
-        _cachedOverallScore = newScore
+        _cachedOverallScore = validScore
         _lastScoreCalculation = Date()
         
         if AppConfig.isDebugMode {
-            print("✅ Score calculated and cached for location: \(name) - Score: \(newScore)")
+            print("✅ Score calculated and cached for location: \(name) - Score: \(validScore)")
         }
         
-        return newScore
+        return validScore
     }
     
     /// Internal score calculation method (separated for caching logic)
@@ -194,8 +310,14 @@ final class Location: @unchecked Sendable {
         // Use the proper weighted scoring method for general metrics
         let generalScore = generalMetrics.calculateWeightedOverallScore(moduleSpecificScore: moduleScore)
         
+        // Validate the general score
+        let validGeneralScore = generalScore.isNaN || generalScore.isInfinite ? 0.0 : generalScore
+        
         // Convert from 0-1 scale back to 0-5 scale for consistency
-        return generalScore * 5.0
+        let finalScore = validGeneralScore * 5.0
+        
+        // Final validation
+        return finalScore.isNaN || finalScore.isInfinite ? 0.0 : finalScore
     }
     
     /// Forces a score recalculation and cache update
@@ -206,11 +328,33 @@ final class Location: @unchecked Sendable {
     
     /// Gets the cached score without calculation (for UI display)
     var cachedOverallScore: Double {
+        // Defensive programming: check if location is valid first
+        guard isValid else {
+            if AppConfig.isDebugMode {
+                print("⚠️ Location validation failed for: \(name)")
+            }
+            return 0.0
+        }
+        
+        // Additional runtime validation before accessing cache
+        if !validateBeforeOperation() {
+            print("⚠️ Runtime validation failed for cached score access: \(name), attempting repair...")
+            forceValidationAndRepair()
+            
+            // If still invalid after repair, return 0
+            if !validateBeforeOperation() {
+                print("❌ Location still invalid after repair attempt: \(name)")
+                return 0.0
+            }
+        }
+        
         if let cached = _cachedOverallScore {
             return cached
         }
-        // If no cache, calculate and cache
-        return calculateOverallScore()
+        
+        // If no cache, try to calculate and cache safely
+        let score = calculateOverallScore()
+        return score.isNaN || score.isInfinite ? 0.0 : score
     }
     
     private func calculateGeneralScore() -> Double {

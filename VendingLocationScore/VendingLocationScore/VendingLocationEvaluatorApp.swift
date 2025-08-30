@@ -3,10 +3,17 @@ import SwiftData
 
 @main
 struct VendingLocationEvaluatorApp: App {
+    @State private var isDataCleanupComplete = false
+    
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .modelContainer(createModelContainer())
+            if isDataCleanupComplete {
+                ContentView()
+                    .modelContainer(createModelContainer())
+            } else {
+                DataCleanupView(isComplete: $isDataCleanupComplete)
+                    .modelContainer(createModelContainer())
+            }
         }
     }
     
@@ -31,6 +38,21 @@ struct VendingLocationEvaluatorApp: App {
             // Try to create the container
             let container = try ModelContainer(for: schema, configurations: [modelConfiguration])
             print("✅ ModelContainer created successfully with default configuration")
+            
+            // Initialize the error handler
+            let context = container.mainContext
+            _ = SwiftDataErrorHandler(modelContext: context)
+            
+            // Set up notification for unrecoverable errors
+            NotificationCenter.default.addObserver(
+                forName: NSNotification.Name("SwiftDataUnrecoverableError"),
+                object: nil,
+                queue: .main
+            ) { notification in
+                print("🚨 SwiftData unrecoverable error detected - attempting data store reset")
+                self.handleUnrecoverableError(container: container)
+            }
+            
             return container
             
         } catch {
@@ -62,6 +84,21 @@ struct VendingLocationEvaluatorApp: App {
                 
                 let container = try ModelContainer(for: schema, configurations: [modelConfiguration])
                 print("✅ Fresh ModelContainer created successfully at: \(customURL)")
+                
+                // Initialize the error handler for fresh container too
+                let context = container.mainContext
+                _ = SwiftDataErrorHandler(modelContext: context)
+                
+                // Set up notification for unrecoverable errors
+                NotificationCenter.default.addObserver(
+                    forName: NSNotification.Name("SwiftDataUnrecoverableError"),
+                    object: nil,
+                    queue: .main
+                ) { notification in
+                    print("🚨 SwiftData unrecoverable error detected in fresh container - attempting data store reset")
+                    self.handleUnrecoverableError(container: container)
+                }
+                
                 return container
                 
             } catch {
@@ -96,6 +133,37 @@ struct VendingLocationEvaluatorApp: App {
         UserDefaults.standard.removeObject(forKey: "current_user")
         
         print("🔄 Database cleanup completed")
+    }
+    
+    private func handleUnrecoverableError(container: ModelContainer) {
+        print("🔄 Handling unrecoverable SwiftData error...")
+        
+        do {
+            let context = container.mainContext
+            
+            // Try to rollback first
+            context.rollback()
+            
+            // Clear all data as a last resort
+            let locations = try context.fetch(FetchDescriptor<Location>())
+            for location in locations {
+                context.delete(location)
+            }
+            
+            try context.save()
+            print("✅ Data store reset successful")
+            
+            // Post notification that the app should restart
+            NotificationCenter.default.post(
+                name: NSNotification.Name("SwiftDataResetComplete"),
+                object: nil
+            )
+            
+        } catch {
+            print("❌ Failed to reset data store: \(error)")
+            // At this point, we might need to force quit the app
+            // But let's try one more time with a fresh container
+        }
     }
     
     private func deleteFileIfExists(at url: URL, description: String) {

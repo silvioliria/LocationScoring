@@ -121,33 +121,33 @@ struct ScoresCard: View {
             ].compactMap { $0 }, spacing: horizontalSizeClass == .compact ? 16 : 20) {
                 MetricCard(
                     title: "Foot Traffic",
-                    value: "\(location.generalMetrics?.getRating(for: .footTraffic) ?? 1)/5",
+                    value: getFootTrafficDisplayValue(),
                     subtitle: "daily visitors",
-                    score: location.generalMetrics?.getRating(for: .footTraffic) ?? 1,
+                    score: location.generalMetrics?.getRating(for: .footTraffic) ?? 0,
                     color: .blue
                 )
                 
                 MetricCard(
                     title: "Net Profit",
-                    value: (location.financials?.netMonthly ?? 0).formatted(.currency(code: "USD")),
+                    value: getNetProfitDisplayValue(),
                     subtitle: "projected",
-                    score: Int((location.financials?.perVendMarginPct ?? 0) * 20), // Convert percentage to 1-5 scale
+                    score: getNetProfitScore(),
                     color: .green
                 )
                 
                 MetricCard(
                     title: "Demographic Fit",
-                    value: "\(location.generalMetrics?.getRating(for: .targetDemographic) ?? 1)/5",
+                    value: getDemographicFitDisplayValue(),
                     subtitle: "target audience",
-                    score: location.generalMetrics?.getRating(for: .targetDemographic) ?? 1,
+                    score: location.generalMetrics?.getRating(for: .targetDemographic) ?? 0,
                     color: .purple
                 )
                 
                 MetricCard(
                     title: "Competition",
-                    value: "\(location.generalMetrics?.getRating(for: .competition) ?? 1)/5",
+                    value: getCompetitionDisplayValue(),
                     subtitle: "market position",
-                    score: location.generalMetrics?.getRating(for: .competition) ?? 1,
+                    score: location.generalMetrics?.getRating(for: .competition) ?? 0,
                     color: .orange
                 )
             }
@@ -158,6 +158,53 @@ struct ScoresCard: View {
                 .fill(.ultraThinMaterial)
                 .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
         )
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func getFootTrafficDisplayValue() -> String {
+        let rating = location.generalMetrics?.getRating(for: .footTraffic) ?? 0
+        if rating == 0 {
+            return "Unknown"
+        } else {
+            return "\(rating)/5"
+        }
+    }
+    
+    private func getDemographicFitDisplayValue() -> String {
+        let rating = location.generalMetrics?.getRating(for: .targetDemographic) ?? 0
+        if rating == 0 {
+            return "Unknown"
+        } else {
+            return "\(rating)/5"
+        }
+    }
+    
+    private func getCompetitionDisplayValue() -> String {
+        let rating = location.generalMetrics?.getRating(for: .competition) ?? 0
+        if rating == 0 {
+            return "Unknown"
+        } else {
+            return "\(rating)/5"
+        }
+    }
+    
+    private func getNetProfitDisplayValue() -> String {
+        guard let financials = location.financials,
+              let footTraffic = financials.footTrafficDaily,
+              footTraffic > 0 else {
+            return "Unknown"
+        }
+        return financials.netMonthly.formatted(.currency(code: "USD"))
+    }
+    
+    private func getNetProfitScore() -> Int {
+        guard let financials = location.financials,
+              let footTraffic = financials.footTrafficDaily,
+              footTraffic > 0 else {
+            return 0 // Unknown state
+        }
+        return Int((financials.perVendMarginPct) * 20) // Convert percentage to 1-5 scale
     }
 }
 
@@ -179,19 +226,35 @@ struct MetricCard: View {
                 
                 Spacer()
                 
-                Text("\(score)/5")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .foregroundColor(getDecisionColor(for: Double(score)))
+                if score == 0 {
+                    Text("N/A")
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .foregroundColor(.secondary)
+                } else {
+                    Text("\(score)/5")
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .foregroundColor(getDecisionColor(for: Double(score)))
+                }
             }
             
             // Specific metric description (replaces generic description)
-            Text(getMetricDescription(for: title, score: score))
-                .font(.title2)
-                .fontWeight(.bold)
-                .foregroundColor(.primary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
+            if score == 0 {
+                Text("Unknown")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                    .foregroundColor(.secondary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            } else {
+                Text(getMetricDescription(for: title, score: score))
+                    .font(.title2)
+                    .fontWeight(.bold)
+                    .foregroundColor(.primary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
             
             // Subtitle
             Text(subtitle)
@@ -238,6 +301,7 @@ struct MetricCard: View {
     // General metric descriptions
     private func getFootTrafficDescription(score: Int) -> String {
         switch score {
+        case 0: return "Unknown"   // No data available
         case 1: return "< 100"     // Below minimum threshold
         case 2: return "100-200"   // Minimum viable
         case 3: return "200-350"   // Adequate
@@ -249,6 +313,7 @@ struct MetricCard: View {
     
     private func getTargetDemoFitDescription(score: Int) -> String {
         switch score {
+        case 0: return "Unknown"   // No data available
         case 1: return "Poor fit"
         case 2: return "Mixed, older"
         case 3: return "Neutral mix"
@@ -260,6 +325,7 @@ struct MetricCard: View {
     
     private func getNearbyCompetitionDescription(score: Int) -> String {
         switch score {
+        case 0: return "Unknown"   // No data available
         case 1: return "On-site"
         case 2: return "≤2 min walk"
         case 3: return "3-4 min walk"
@@ -271,6 +337,7 @@ struct MetricCard: View {
     
     private func getHostCommissionDescription(score: Int) -> String {
         switch score {
+        case 0: return "Unknown"   // No data available
         case 1: return ">20%"
         case 2: return "15-20%"
         case 3: return "10-15%"
@@ -282,6 +349,7 @@ struct MetricCard: View {
     
     private func getParkingTransitDescription(score: Int) -> String {
         switch score {
+        case 0: return "Unknown"   // No data available
         case 1: return "No loading"
         case 2: return "Difficult"
         case 3: return "Acceptable"
@@ -293,6 +361,7 @@ struct MetricCard: View {
     
     private func getVisibilityAccessibilityDescription(score: Int) -> String {
         switch score {
+        case 0: return "Unknown"   // No data available
         case 1: return "Hidden"
         case 2: return "Side corridor"
         case 3: return "Secondary flow"
@@ -304,6 +373,7 @@ struct MetricCard: View {
     
     private func getSecurityDescription(score: Int) -> String {
         switch score {
+        case 0: return "Unknown"   // No data available
         case 1: return "No CCTV"
         case 2: return "Limited"
         case 3: return "Part-time"
@@ -315,6 +385,7 @@ struct MetricCard: View {
     
     private func getAdjacentAmenitiesDescription(score: Int) -> String {
         switch score {
+        case 0: return "Unknown"   // No data available
         case 1: return "None"
         case 2: return "1 booster"
         case 3: return "2 boosters"
@@ -326,6 +397,7 @@ struct MetricCard: View {
     
     private func getGenericDescription(score: Int) -> String {
         switch score {
+        case 0: return "Unknown"   // No data available
         case 5: return "Excellent"
         case 4: return "Good"
         case 3: return "Fair"
@@ -338,6 +410,7 @@ struct MetricCard: View {
     // Centralized color function - same logic as other views
     private func getDecisionColor(for score: Double) -> Color {
         switch score {
+        case 0: return .gray // Unknown/insufficient data
         case 4.0...5.0: return .green
         case 3.0..<4.0: return .orange
         default: return .red
@@ -543,6 +616,7 @@ struct PerformanceOverviewCard: View {
     // Centralized color function - same logic as LocationListView
     private func getDecisionColor(for score: Double) -> Color {
         switch score {
+        case 0: return .gray // Unknown/insufficient data
         case 4.0...5.0: return .green
         case 3.0..<4.0: return .orange
         default: return .red

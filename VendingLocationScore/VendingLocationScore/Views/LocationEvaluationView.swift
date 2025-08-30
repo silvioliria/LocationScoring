@@ -1,12 +1,23 @@
 import SwiftUI
 import SwiftData
 
+/// Main location evaluation view with global save and auto-save functionality.
+/// 
+/// Features:
+/// - Global save button that saves all data across all tabs
+/// - Auto-save for all data changes
+/// - Keyboard shortcuts (Cmd+S)
+/// - Success feedback and error handling
 struct LocationEvaluationView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     
     let location: Location
     @State private var selectedTab = 0
+    @State private var isSaving = false
+    @State private var saveAlertMessage: String = ""
+    @State private var showSaveAlert = false
+    @State private var showSaveSuccess = false
 
     
     var body: some View {
@@ -37,10 +48,48 @@ struct LocationEvaluationView: View {
                     }
                     .tag(3)
             }
+
             .navigationTitle(location.name)
             .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(action: saveAllData) {
+                        HStack(spacing: 4) {
+                            if isSaving {
+                                ProgressView()
+                                    .scaleEffect(0.8)
+                            } else {
+                                Image(systemName: "square.and.arrow.down")
+                                    .foregroundColor(.blue)
+                            }
+                            Text("Save All")
+                        }
+                        .fontWeight(.semibold)
+                    }
+                    .disabled(isSaving)
+                    .help("Save all data across all tabs")
+                    .keyboardShortcut("s", modifiers: .command)
+                }
+            }
             .onAppear {
                 setupTabBarAppearance()
+            }
+
+            .alert("Save Changes", isPresented: $showSaveAlert) {
+                Button("OK") { }
+            } message: {
+                Text(saveAlertMessage)
+            }
+
+            .overlay {
+                if showSaveSuccess {
+                    SaveSuccessOverlay()
+                        .onAppear {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                showSaveSuccess = false
+                            }
+                        }
+                }
             }
         }
     }
@@ -78,12 +127,18 @@ struct LocationEvaluationView: View {
     }
     
     private func refreshData() {
-        // Save any pending changes to the context
+        if AppConfig.isDebugMode {
+            print("🔄 refreshData() called - auto-saving data changes")
+        }
+        
+        // Auto-save any pending changes to the context
         do {
             try context.save()
-            print("✅ Context saved successfully during refresh")
+            if AppConfig.isDebugMode {
+                print("✅ Context auto-saved successfully")
+            }
         } catch {
-            print("❌ Failed to save context during refresh: \(error)")
+            print("❌ Failed to auto-save context: \(error)")
         }
         
         // Force a refresh by updating the location's timestamp
@@ -98,15 +153,74 @@ struct LocationEvaluationView: View {
         }
     }
     
-    private func saveChanges() {
-        location.updatedAt = Date()
-        do {
-            try context.save()
-            // Could add a success indicator here if desired
-        } catch {
-            print("Failed to save changes: \(error)")
+    // MARK: - Context-Aware Save Function
+    
+    private func saveAllData() {
+        if AppConfig.isDebugMode {
+            print("💾 saveAllData() called - saving all data across all tabs")
+        }
+        
+        Task {
+            await MainActor.run {
+                isSaving = true
+            }
+            
+            do {
+                // Enhanced validation and save all data
+                try validateAndSaveContext()
+                
+                if AppConfig.isDebugMode {
+                    print("✅ All data saved successfully")
+                }
+                
+                await MainActor.run {
+                    saveAlertMessage = "All data saved successfully across all tabs"
+                    showSaveAlert = true
+                    isSaving = false
+                    showSaveSuccess = true
+                }
+                
+            } catch {
+                if AppConfig.isDebugMode {
+                    print("❌ Save failed: \(error.localizedDescription)")
+                }
+                
+                await MainActor.run {
+                    saveAlertMessage = "Failed to save data: \(error.localizedDescription)"
+                    showSaveAlert = true
+                    isSaving = false
+                }
+            }
         }
     }
+    
+
+    
+
+    
+    // MARK: - Enhanced Save with Context Validation
+    
+    private func validateAndSaveContext() throws {
+        // Ensure all required properties are valid
+        if !location.isValid {
+            location.forceValidationAndRepair()
+        }
+        
+        // Validate metrics before saving
+        if !location.validateBeforeOperation() {
+            throw NSError(domain: "LocationValidation", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "Location validation failed before saving"
+            ])
+        }
+        
+        // Update timestamp
+        location.updatedAt = Date()
+        
+        // Save to context
+        try context.save()
+    }
+    
+
     
     private func setupTabBarAppearance() {
         let appearance = UITabBarAppearance()
@@ -142,5 +256,32 @@ struct LocationEvaluationView_Previews: PreviewProvider {
         
         return LocationEvaluationView(location: location)
             .environmentObject(SharedModelContext.shared)
+    }
+}
+
+// MARK: - Save Success Overlay
+
+struct SaveSuccessOverlay: View {
+    var body: some View {
+        VStack {
+            HStack {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundColor(.green)
+                    .font(.title2)
+                Text("Saved Successfully!")
+                    .font(.headline)
+                    .fontWeight(.semibold)
+            }
+            .padding()
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color(.systemBackground))
+                    .shadow(color: .black.opacity(0.1), radius: 8, y: 4)
+            )
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(.top, 100)
+        .transition(.move(edge: .top).combined(with: .opacity))
+        .animation(.easeInOut(duration: 0.3), value: true)
     }
 }

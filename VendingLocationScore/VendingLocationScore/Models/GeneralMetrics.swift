@@ -278,48 +278,38 @@ final class GeneralMetrics: Codable {
         // Core metrics (apply to all locations) — 0.75 total
         // Use MANUAL RATINGS (1-5 stars) that the user sets, not computed scores
         
-        // Foot Traffic - 20%
-        let footTrafficWeight: Double = 0.20
-        // Target Demographic Fit - 10%
-        let demographicFitWeight: Double = 0.10
-        // Nearby Competition - 10%
-        let competitiveGapWeight: Double = 0.10
-        // Logistics & Infrastructure (subtotal 15%)
-        let visibilityAccessibilityWeight: Double = 0.05
-        let parkingTransitWeight: Double = 0.04
-        let securityWeight: Double = 0.04
-        let adjacentAmenitiesWeight: Double = 0.02
-        // Financial Terms & ROI (subtotal 20%)
-        let hostCommissionWeight: Double = 0.08
-        let paybackVsTargetWeight: Double = 0.06
-        let routeClusterFitWeight: Double = 0.04
-        let installComplexityWeight: Double = 0.02
-        // Module-specific score - 25%
+        // Collect all available ratings (excluding 0 values which indicate unrated metrics)
+        let availableRatings = [
+            (footTrafficRating, 0.20),           // Foot Traffic - 20%
+            (targetDemographicRating, 0.10),     // Target Demographic Fit - 10%
+            (competitionRating, 0.10),           // Nearby Competition - 10%
+            (visibilityRating, 0.05),            // Visibility & Accessibility - 5%
+            (parkingTransitRating, 0.04),        // Parking & Transit - 4%
+            (securityRating, 0.04),              // Security - 4%
+            (amenitiesRating, 0.02),             // Adjacent Amenities - 2%
+            (hostCommissionRating, 0.08)         // Host Commission - 8%
+        ].filter { $0.0 > 0 } // Only include rated metrics (rating > 0)
+        
+        // Require at least 3 core metrics to be rated before calculating a meaningful score
+        guard availableRatings.count >= 3 else {
+            return 0.0 // Return 0 for insufficient data
+        }
+        
+        // Calculate weighted sum using only available ratings
+        let weightedSum = availableRatings.reduce(0.0) { sum, rating in
+            sum + (Double(rating.0) * rating.1)
+        }
+        
+        // Add module-specific score (25% weight)
         let moduleSpecificWeight: Double = 0.25
+        let totalWeightedSum = weightedSum + (moduleSpecificScore * moduleSpecificWeight)
         
-        let weightedSum = 
-            Double(footTrafficRating) * footTrafficWeight +           // Manual rating
-            Double(targetDemographicRating) * demographicFitWeight + // Manual rating
-            Double(competitionRating) * competitiveGapWeight +       // Manual rating
-            Double(visibilityRating) * visibilityAccessibilityWeight + // Manual rating
-            Double(parkingTransitRating) * parkingTransitWeight +    // Manual rating
-            Double(securityRating) * securityWeight +                // Manual rating
-            Double(amenitiesRating) * adjacentAmenitiesWeight +      // Manual rating
-            Double(hostCommissionRating) * hostCommissionWeight +    // Manual rating
-            // Note: These metrics need to be added to the GeneralMetrics model
-            // For now, using placeholder values of 3 (neutral rating)
-            3.0 * paybackVsTargetWeight +                           // Placeholder
-            3.0 * routeClusterFitWeight +                           // Placeholder
-            3.0 * installComplexityWeight +                         // Placeholder
-            moduleSpecificScore * moduleSpecificWeight
+        // Calculate total weight (only for available metrics + module-specific)
+        let totalWeight = availableRatings.reduce(0.0) { sum, rating in
+            sum + rating.1
+        } + moduleSpecificWeight
         
-        let totalWeight = footTrafficWeight + demographicFitWeight + 
-                         competitiveGapWeight + visibilityAccessibilityWeight +
-                         parkingTransitWeight + securityWeight + adjacentAmenitiesWeight +
-                         hostCommissionWeight + paybackVsTargetWeight + routeClusterFitWeight +
-                         installComplexityWeight + moduleSpecificWeight
-        
-        return weightedSum / totalWeight / 5.0 // Normalize to 0-1 scale
+        return totalWeightedSum / totalWeight / 5.0 // Normalize to 0-1 scale
     }
     
     /// Calculate weighted overall score using computed scores (matching Scorecard logic) - LEGACY METHOD

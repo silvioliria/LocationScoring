@@ -11,13 +11,14 @@ struct FinancialsView: View {
     
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: 0) {
                 // Traffic & Conversion Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Traffic & Conversion")
-                        .font(.headline)
-                        .foregroundColor(.primary)
-                    
+                StickyHeaderView(
+                    title: "Traffic & Conversion",
+                    icon: "person.3",
+                    iconColor: .blue,
+                    backgroundColor: Color.blue.opacity(0.1)
+                ) {
                     VStack(spacing: 8) {
                         HStack {
                             Text("Daily Foot Traffic:")
@@ -49,17 +50,16 @@ struct FinancialsView: View {
                                 .foregroundColor(.secondary)
                         }
                     }
+                    .padding()
                 }
-                .padding()
-                .background(Color.blue.opacity(0.1))
-                .cornerRadius(12)
                 
                 // Transaction Metrics Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Transaction Metrics")
-                        .font(.headline)
-                        .foregroundColor(.primary)
-                    
+                StickyHeaderView(
+                    title: "Transaction Metrics",
+                    icon: "creditcard",
+                    iconColor: .green,
+                    backgroundColor: Color.green.opacity(0.1)
+                ) {
                     VStack(spacing: 8) {
                         HStack {
                             Text("Days per Month:")
@@ -87,17 +87,16 @@ struct FinancialsView: View {
                                 .foregroundColor(.secondary)
                         }
                     }
+                    .padding()
                 }
-                .padding()
-                .background(Color.green.opacity(0.1))
-                .cornerRadius(12)
                 
                 // Cost Metrics Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Cost Metrics")
-                        .font(.headline)
-                        .foregroundColor(.primary)
-                    
+                StickyHeaderView(
+                    title: "Cost Metrics",
+                    icon: "dollarsign.circle",
+                    iconColor: .red,
+                    backgroundColor: Color.red.opacity(0.1)
+                ) {
                     VStack(spacing: 8) {
                         HStack {
                             Text("COGS per Vend:")
@@ -133,17 +132,16 @@ struct FinancialsView: View {
                                 .foregroundColor(.secondary)
                         }
                     }
+                    .padding()
                 }
-                .padding()
-                .background(Color.red.opacity(0.1))
-                .cornerRadius(12)
                 
                 // Route Metrics Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Route Metrics")
-                        .font(.headline)
-                        .foregroundColor(.primary)
-                    
+                StickyHeaderView(
+                    title: "Route Metrics",
+                    icon: "car",
+                    iconColor: .orange,
+                    backgroundColor: Color.orange.opacity(0.1)
+                ) {
                     VStack(spacing: 8) {
                         HStack {
                             Text("Route Visit Cost:")
@@ -171,17 +169,16 @@ struct FinancialsView: View {
                                 .foregroundColor(.secondary)
                         }
                     }
+                    .padding()
                 }
-                .padding()
-                .background(Color.orange.opacity(0.1))
-                .cornerRadius(12)
                 
                 // Financial Terms Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Financial Terms")
-                        .font(.headline)
-                        .foregroundColor(.primary)
-                    
+                StickyHeaderView(
+                    title: "Financial Terms",
+                    icon: "handshake",
+                    iconColor: .purple,
+                    backgroundColor: Color.purple.opacity(0.1)
+                ) {
                     VStack(spacing: 8) {
                         HStack {
                             Text("Host Commission:")
@@ -209,16 +206,16 @@ struct FinancialsView: View {
                                 .foregroundColor(.secondary)
                         }
                     }
+                    .padding()
                 }
-                .padding()
-                .background(Color.purple.opacity(0.1))
-                .cornerRadius(12)
                 
                 // Calculated Results Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Calculated Results")
-                        .font(.headline)
-                        .foregroundColor(.primary)
+                StickyHeaderView(
+                    title: "Calculated Results",
+                    icon: "chart.bar.xaxis",
+                    iconColor: .indigo,
+                    backgroundColor: Color.indigo.opacity(0.1)
+                ) {
                     
                     VStack(spacing: 8) {
                         HStack {
@@ -300,24 +297,12 @@ struct FinancialsView: View {
                         }
                     }
                     .padding()
-                    .background(Color.gray.opacity(0.1))
-                    .cornerRadius(8)
                 }
-                .padding()
-                .background(Color.gray.opacity(0.05))
-                .cornerRadius(12)
             }
             .padding()
         }
         .navigationTitle("Financials")
         .toolbar {
-            ToolbarItemGroup(placement: .navigationBarTrailing) {
-                Button("Save") {
-                    updateFinancials()
-                }
-                .fontWeight(.semibold)
-            }
-            
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button("Done") {
@@ -354,7 +339,7 @@ struct FinancialsView: View {
     
     private var footTrafficBinding: Binding<Int> {
         Binding(
-            get: { localFinancials?.footTrafficDaily ?? 100 },
+            get: { localFinancials?.footTrafficDaily ?? 0 }, // Use 0 instead of 100 for unknown state
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateFootTrafficDaily(newValue, notes: localFinancials?.footTrafficDailyNotes ?? "")
@@ -364,6 +349,9 @@ struct FinancialsView: View {
                     let newRating = getFootTrafficRating(from: newValue)
                     generalMetrics.updateRating(for: .footTraffic, rating: newRating)
                 }
+                
+                // Notify parent view that data has changed
+                onDataChanged()
                 
                 // Don't call updateFinancials() immediately - let user finish editing
             }
@@ -376,6 +364,8 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateCapturePct(newValue, notes: localFinancials?.capturePctNotes ?? "")
+                // Notify parent view that data has changed
+                onDataChanged()
                 // Don't call updateFinancials() immediately - let user finish editing
             }
         )
@@ -387,6 +377,8 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateDays(newValue, notes: localFinancials?.daysNotes ?? "")
+                // Notify parent view that data has changed
+                onDataChanged()
                 // Don't call updateFinancials() immediately - let user finish editing
             }
         )
@@ -398,6 +390,8 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateAvgTicket(newValue, notes: localFinancials?.avgTicketNotes ?? "")
+                // Notify parent view that data has changed
+                onDataChanged()
                 // Don't call updateFinancials() immediately - let user finish editing
             }
         )
@@ -409,6 +403,8 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateCogs(newValue, notes: localFinancials?.cogsNotes ?? "")
+                // Notify parent view that data has changed
+                onDataChanged()
                 // Don't call updateFinancials() immediately - let user finish editing
             }
         )
@@ -420,6 +416,8 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateVariableCosts(newValue, notes: localFinancials?.variableCostsNotes ?? "")
+                // Notify parent view that data has changed
+                onDataChanged()
                 // Don't call updateFinancials() immediately - let user finish editing
             }
         )
@@ -431,6 +429,8 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateRouteVisitCost(newValue, notes: localFinancials?.routeVisitCostNotes ?? "")
+                // Notify parent view that data has changed
+                onDataChanged()
                 // Don't call updateFinancials() immediately - let user finish editing
             }
         )
@@ -442,6 +442,8 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateRouteVisits(newValue, notes: localFinancials?.routeVisitsNotes ?? "")
+                // Notify parent view that data has changed
+                onDataChanged()
                 // Don't call updateFinancials() immediately - let user finish editing
             }
         )
@@ -453,6 +455,8 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateCommissionPct(newValue, notes: localFinancials?.commissionPctNotes ?? "")
+                // Notify parent view that data has changed
+                onDataChanged()
                 // Don't call updateFinancials() immediately - let user finish editing
             }
         )
@@ -464,6 +468,8 @@ struct FinancialsView: View {
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateCapex(newValue, notes: localFinancials?.capexNotes ?? "")
+                // Notify parent view that data has changed
+                onDataChanged()
                 // Don't call updateFinancials() immediately - let user finish editing
             }
         )
@@ -472,9 +478,11 @@ struct FinancialsView: View {
     // MARK: - Calculated Values
     
     private var calculatedTxDay: Double {
-        let footTraffic = Double(localFinancials?.footTrafficDaily ?? 100)
+        guard let footTraffic = localFinancials?.footTrafficDaily else {
+            return 0.0 // Return 0 if foot traffic is unknown
+        }
         let capturePct = localFinancials?.capturePct ?? 0.05
-        return footTraffic * capturePct
+        return Double(footTraffic) * capturePct
     }
     
     private var calculatedGrossMonthly: Double {
@@ -566,19 +574,17 @@ struct FinancialsView: View {
     private func ensureFinancialsExist() {
         if localFinancials == nil {
             localFinancials = Financials()
-            // Set foot traffic from general metrics rating if available, otherwise use raw value
+            // Set foot traffic from general metrics rating if available, otherwise leave as nil (unknown)
             if let rating = location.generalMetrics?.footTrafficRating, rating > 0 {
                 localFinancials?.footTrafficDaily = getFootTrafficFloorValue(from: rating)
-            } else {
-                localFinancials?.footTrafficDaily = location.generalMetrics?.footTrafficDaily ?? 100
             }
+            // Don't set a default value - leave as nil for unknown state
         } else if localFinancials?.footTrafficDaily == 0 {
             // If financials exist but foot traffic is still default, update it from rating
             if let rating = location.generalMetrics?.footTrafficRating, rating > 0 {
                 localFinancials?.footTrafficDaily = getFootTrafficFloorValue(from: rating)
-            } else {
-                localFinancials?.footTrafficDaily = location.generalMetrics?.footTrafficDaily ?? 100
             }
+            // Don't set a default value - leave as nil for unknown state
         }
     }
     
@@ -589,9 +595,8 @@ struct FinancialsView: View {
         if localFinancials?.footTrafficDaily == nil || localFinancials?.footTrafficDaily == 0 {
             if let rating = location.generalMetrics?.footTrafficRating, rating > 0 {
                 localFinancials?.footTrafficDaily = getFootTrafficFloorValue(from: rating)
-            } else {
-                localFinancials?.footTrafficDaily = location.generalMetrics?.footTrafficDaily ?? 100
             }
+            // Don't set a default value - leave as nil for unknown state
         }
     }
     
