@@ -10,9 +10,7 @@ struct GeneralMetricsView: View {
     // Add centralized metric service
     @StateObject private var metricService = MetricService.shared
     
-    // Add state variables to track metric data for reactivity
-    @State private var metricRatings: [MetricType: Int] = [:]
-    @State private var metricNotes: [MetricType: String] = [:]
+    // Remove local state variables - use location data directly for reactivity
     
     var body: some View {
         VStack(spacing: 0) {
@@ -41,8 +39,8 @@ struct GeneralMetricsView: View {
                             VStack(spacing: 12) {
                                 GeneralMetricRowView(
                                     title: "Foot Traffic",
-                                    rating: metricRatings[.footTraffic] ?? 0,
-                                    notes: metricNotes[.footTraffic] ?? "",
+                                    rating: location.generalMetrics?.getRating(for: .footTraffic) ?? 0,
+                                    notes: location.generalMetrics?.getNotes(for: .footTraffic) ?? "",
                                     metricType: .footTraffic,
                                     onTap: { selectedMetric = .footTraffic },
                                     isComputed: false
@@ -50,8 +48,8 @@ struct GeneralMetricsView: View {
                                 
                                 GeneralMetricRowView(
                                     title: "Target Demographics",
-                                    rating: metricRatings[.targetDemographic] ?? 0,
-                                    notes: metricNotes[.targetDemographic] ?? "",
+                                    rating: location.generalMetrics?.getRating(for: .targetDemographic) ?? 0,
+                                    notes: location.generalMetrics?.getNotes(for: .targetDemographic) ?? "",
                                     metricType: .targetDemographic,
                                     onTap: { selectedMetric = .targetDemographic },
                                     isComputed: false
@@ -69,8 +67,8 @@ struct GeneralMetricsView: View {
                             VStack(spacing: 12) {
                                 GeneralMetricRowView(
                                     title: "Competition",
-                                    rating: metricRatings[.competition] ?? 0,
-                                    notes: metricNotes[.competition] ?? "",
+                                    rating: location.generalMetrics?.getRating(for: .competition) ?? 0,
+                                    notes: location.generalMetrics?.getNotes(for: .competition) ?? "",
                                     metricType: .competition,
                                     onTap: { selectedMetric = .competition },
                                     isComputed: false
@@ -78,8 +76,8 @@ struct GeneralMetricsView: View {
                                 
                                 GeneralMetricRowView(
                                     title: "Parking & Transit",
-                                    rating: metricRatings[.parkingTransit] ?? 0,
-                                    notes: metricNotes[.parkingTransit] ?? "",
+                                    rating: location.generalMetrics?.getRating(for: .parkingTransit) ?? 0,
+                                    notes: location.generalMetrics?.getNotes(for: .parkingTransit) ?? "",
                                     metricType: .parkingTransit,
                                     onTap: { selectedMetric = .parkingTransit },
                                     isComputed: false
@@ -97,8 +95,8 @@ struct GeneralMetricsView: View {
                             VStack(spacing: 12) {
                                 GeneralMetricRowView(
                                     title: "Security",
-                                    rating: metricRatings[.security] ?? 0,
-                                    notes: metricNotes[.security] ?? "",
+                                    rating: location.generalMetrics?.getRating(for: .security) ?? 0,
+                                    notes: location.generalMetrics?.getNotes(for: .security) ?? "",
                                     metricType: .security,
                                     onTap: { selectedMetric = .security },
                                     isComputed: false
@@ -106,8 +104,8 @@ struct GeneralMetricsView: View {
                                 
                                 GeneralMetricRowView(
                                     title: "Visibility",
-                                    rating: metricRatings[.visibility] ?? 0,
-                                    notes: metricNotes[.visibility] ?? "",
+                                    rating: location.generalMetrics?.getRating(for: .visibility) ?? 0,
+                                    notes: location.generalMetrics?.getNotes(for: .visibility) ?? "",
                                     metricType: .visibility,
                                     onTap: { selectedMetric = .visibility },
                                     isComputed: false
@@ -125,8 +123,8 @@ struct GeneralMetricsView: View {
                             VStack(spacing: 12) {
                                 GeneralMetricRowView(
                                     title: "Amenities",
-                                    rating: metricRatings[.amenities] ?? 0,
-                                    notes: metricNotes[.amenities] ?? "",
+                                    rating: location.generalMetrics?.getRating(for: .amenities) ?? 0,
+                                    notes: location.generalMetrics?.getNotes(for: .amenities) ?? "",
                                     metricType: .amenities,
                                     onTap: { selectedMetric = .amenities },
                                     isComputed: false
@@ -134,8 +132,8 @@ struct GeneralMetricsView: View {
                                 
                                 GeneralMetricRowView(
                                     title: "Commission",
-                                    rating: metricRatings[.hostCommission] ?? 0,
-                                    notes: metricNotes[.hostCommission] ?? "",
+                                    rating: location.generalMetrics?.getRating(for: .hostCommission) ?? 0,
+                                    notes: location.generalMetrics?.getNotes(for: .hostCommission) ?? "",
                                     metricType: .hostCommission,
                                     onTap: { selectedMetric = .hostCommission },
                                     isComputed: false
@@ -157,19 +155,16 @@ struct GeneralMetricsView: View {
                 location: location,
                 metricType: metricType,
                 onDataChanged: {
-                    // Refresh the metric data when changes are made
-                    refreshMetricData()
+                    // Notify parent that data has changed
                     onDataChanged()
                 }
             )
         }
         .onAppear {
-            // Load metric data when view appears
-            refreshMetricData()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave)) { _ in
-            // Refresh when data changes
-            refreshMetricData()
+            // Initialize centralized metrics if needed
+            Task {
+                await initializeCentralizedMetrics()
+            }
         }
     }
     
@@ -184,65 +179,6 @@ struct GeneralMetricsView: View {
             try metricService.migrateLegacyMetrics(for: location, context: context)
         } catch {
             print("Error initializing centralized metrics: \(error)")
-        }
-    }
-    
-    // MARK: - Metric Data Retrieval (Using Legacy System)
-    
-    private func refreshMetricData() {
-        // Clear existing data
-        metricRatings.removeAll()
-        metricNotes.removeAll()
-        
-        // Fetch data from location's generalMetrics
-        if let generalMetrics = location.generalMetrics {
-            metricRatings[.footTraffic] = generalMetrics.getRating(for: .footTraffic)
-            metricNotes[.footTraffic] = generalMetrics.getNotes(for: .footTraffic)
-            metricRatings[.targetDemographic] = generalMetrics.getRating(for: .targetDemographic)
-            metricNotes[.targetDemographic] = generalMetrics.getNotes(for: .targetDemographic)
-            metricRatings[.competition] = generalMetrics.getRating(for: .competition)
-            metricNotes[.competition] = generalMetrics.getNotes(for: .competition)
-            metricRatings[.parkingTransit] = generalMetrics.getRating(for: .parkingTransit)
-            metricNotes[.parkingTransit] = generalMetrics.getNotes(for: .parkingTransit)
-            metricRatings[.security] = generalMetrics.getRating(for: .security)
-            metricNotes[.security] = generalMetrics.getNotes(for: .security)
-            metricRatings[.visibility] = generalMetrics.getRating(for: .visibility)
-            metricNotes[.visibility] = generalMetrics.getNotes(for: .visibility)
-            metricRatings[.amenities] = generalMetrics.getRating(for: .amenities)
-            metricNotes[.amenities] = generalMetrics.getNotes(for: .amenities)
-            metricRatings[.hostCommission] = generalMetrics.getRating(for: .hostCommission)
-            metricNotes[.hostCommission] = generalMetrics.getNotes(for: .hostCommission)
-        }
-    }
-    
-    private func getMetricRating(for metricType: MetricType) -> Int {
-        // Use legacy system (centralized system disabled temporarily)
-        return location.generalMetrics?.getRating(for: metricType) ?? 0
-    }
-    
-    private func getMetricNotes(for metricType: MetricType) -> String {
-        // Use legacy system (centralized system disabled temporarily)
-        return location.generalMetrics?.getNotes(for: metricType) ?? ""
-    }
-    
-    private func getMetricKey(for metricType: MetricType) -> String {
-        switch metricType {
-        case .footTraffic:
-            return "general_foot_traffic"
-        case .targetDemographic:
-            return "general_demographics"
-        case .competition:
-            return "general_competition"
-        case .parkingTransit:
-            return "general_accessibility"
-        case .security:
-            return "general_security"
-        case .visibility:
-            return "general_visibility"
-        case .amenities:
-            return "general_amenities"
-        case .hostCommission:
-            return "general_commission"
         }
     }
 }
