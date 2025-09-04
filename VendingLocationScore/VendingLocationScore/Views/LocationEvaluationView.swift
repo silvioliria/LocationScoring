@@ -109,25 +109,25 @@ struct LocationEvaluationView: View {
                 OfficeMetricsView(location: location, onDataChanged: refreshData)
                     .tabItem {
                         Image(systemName: location.locationType.type.icon)
-                        Text("Office Metrics")
+                        Text("Office")
                     }
             case .hospital:
                 HospitalMetricsView(location: location, onDataChanged: refreshData)
                     .tabItem {
                         Image(systemName: location.locationType.type.icon)
-                        Text("Hospital Metrics")
+                        Text("Hospital")
                     }
             case .school:
                 SchoolMetricsView(location: location, onDataChanged: refreshData)
                     .tabItem {
                         Image(systemName: location.locationType.type.icon)
-                        Text("School Metrics")
+                        Text("School")
                     }
             case .residential:
                 ResidentialMetricsView(location: location, onDataChanged: refreshData)
                     .tabItem {
                         Image(systemName: location.locationType.type.icon)
-                        Text("Residential Metrics")
+                        Text("Residential")
                     }
             }
         }

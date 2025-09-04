@@ -195,7 +195,7 @@ struct ScoresCard: View {
               footTraffic > 0 else {
             return "Unknown"
         }
-        return financials.netMonthly.formatted(.currency(code: "USD"))
+        return String(format: "$%.2f", financials.netMonthly)
     }
     
     private func getNetProfitScore() -> Int {

@@ -85,7 +85,7 @@ struct OverviewView: View {
                         Text("Net Monthly")
                             .font(.caption)
                             .foregroundColor(.secondary)
-                        Text(location.financials?.netMonthly ?? 0, format: .currency(code: ""))
+                        Text(String(format: "$%.2f", location.financials?.netMonthly ?? 0))
                             .font(.title2)
                             .fontWeight(.bold)
                             .foregroundColor(.primary)
@@ -96,7 +96,7 @@ struct OverviewView: View {
                             Text("Gross")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
-                            Text(financials.grossMonthly, format: .currency(code: ""))
+                            Text(String(format: "$%.2f", financials.grossMonthly))
                                 .font(.subheadline)
                                 .foregroundColor(.secondary)
                         }

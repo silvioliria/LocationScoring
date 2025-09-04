@@ -25,158 +25,10 @@ struct LocationView: View {
                     // Add top padding for scrollable content
                     Color.clear.frame(height: 10)
                     
-                    // Basic Information Section
-                    LocationInfoSection(
-                        title: "Basic Information",
-                        icon: "info.circle",
-                        iconColor: .blue
-                    ) {
-                        VStack(spacing: 16) {
-                            LocationInfoRow(
-                                title: "Name",
-                                value: location.name,
-                                icon: "building.2"
-                            )
-                            
-                            LocationInfoRow(
-                                title: "Address",
-                                value: location.address,
-                                icon: "location"
-                            )
-                            
-                            LocationInfoRow(
-                                title: "Type",
-                                value: location.locationType.type.displayName,
-                                icon: location.locationType.type.icon
-                            )
-                            
-                            if !location.comment.isEmpty {
-                                LocationInfoRow(
-                                    title: "Notes",
-                                    value: location.comment,
-                                    icon: "note.text"
-                                )
-                            }
-                        }
-                    }
                     
-                    // Location Details Section
-                    LocationInfoSection(
-                        title: "Location Details",
-                        icon: "map",
-                        iconColor: .green
-                    ) {
-                        VStack(spacing: 16) {
-                            LocationInfoRow(
-                                title: "Created",
-                                value: location.createdAt.formatted(date: .abbreviated, time: .shortened),
-                                icon: "calendar.badge.plus"
-                            )
-                            
-                            LocationInfoRow(
-                                title: "Last Updated",
-                                value: location.updatedAt.formatted(date: .abbreviated, time: .shortened),
-                                icon: "calendar.badge.clock"
-                            )
-                            
-                            LocationInfoRow(
-                                title: "Status",
-                                value: "Active",
-                                icon: "checkmark.circle",
-                                valueColor: .green
-                            )
-                        }
-                    }
+                    // Location Map Section
+                    LocationMapCard(location: location)
                     
-                    // Metrics Summary Section
-                    LocationInfoSection(
-                        title: "Metrics Summary",
-                        icon: "chart.bar",
-                        iconColor: .purple
-                    ) {
-                        VStack(spacing: 16) {
-                            LocationInfoRow(
-                                title: "Overall Score",
-                                value: String(format: "%.1f / 5.0", location.calculateOverallScore()),
-                                icon: "star.fill",
-                                valueColor: .orange
-                            )
-                            
-                            LocationInfoRow(
-                                title: "General Metrics",
-                                value: "Available",
-                                icon: "chart.bar.xaxis"
-                            )
-                            
-                            if let officeMetrics = location.officeMetrics {
-                                LocationInfoRow(
-                                    title: "Office Metrics",
-                                    value: "Available",
-                                    icon: "building.2"
-                                )
-                            }
-                            
-                            if let hospitalMetrics = location.hospitalMetrics {
-                                LocationInfoRow(
-                                    title: "Hospital Metrics",
-                                    value: "Available",
-                                    icon: "heart.text.square"
-                                )
-                            }
-                            
-                            if let schoolMetrics = location.schoolMetrics {
-                                LocationInfoRow(
-                                    title: "School Metrics",
-                                    value: "Available",
-                                    icon: "book.fill"
-                                )
-                            }
-                            
-                            if let residentialMetrics = location.residentialMetrics {
-                                LocationInfoRow(
-                                    title: "Residential Metrics",
-                                    value: "Available",
-                                    icon: "building.columns"
-                                )
-                            }
-                        }
-                    }
-                    
-                    // Financial Summary Section
-                    LocationInfoSection(
-                        title: "Financial Summary",
-                        icon: "dollarsign.circle",
-                        iconColor: .green
-                    ) {
-                        VStack(spacing: 16) {
-                            if let financials = location.financials {
-                                LocationInfoRow(
-                                    title: "Commission Rate",
-                                    value: String(format: "%.1f%%", financials.commissionPct),
-                                    icon: "percent"
-                                )
-                                
-                                LocationInfoRow(
-                                    title: "CAPEX",
-                                    value: financials.capex?.formatted(.currency(code: "USD")) ?? "Not set",
-                                    icon: "dollarsign"
-                                )
-                                
-                                LocationInfoRow(
-                                    title: "Monthly Revenue",
-                                    value: "Calculated",
-                                    icon: "chart.line.uptrend.xyaxis"
-                                )
-                            } else {
-                                LocationInfoRow(
-                                    title: "Financials",
-                                    value: "Not configured",
-                                    icon: "exclamationmark.triangle",
-                                    valueColor: .secondary
-                                )
-                            }
-                        }
-                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 32)
@@ -376,40 +228,433 @@ struct LocationInfoRow: View {
     }
 }
 
-// MARK: - Location Edit View (Placeholder)
+// MARK: - Location Edit View
 struct LocationEditView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    
     let location: Location
     let onDataChanged: () -> Void
     
+    // Use computed property to get a fresh data service instance with current context
+    private var dataService: any DataManagementService {
+        let service = DataManagementServiceFactory.createDataManagementService()
+        if let localDataService = service as? LocalDataService {
+            localDataService.setContext(modelContext)
+        }
+        return service
+    }
+    
+    // Form data - initialized with current location values
+    @State private var name: String
+    @State private var address: String
+    @State private var comment: String
+    @State private var selectedLocationType: LocationTypeEnum
+    
+    // UI states
+    @State private var isSaving = false
+    @State private var showError = false
+    @State private var errorMessage = ""
+    @State private var hasChanges = false
+    
+    // Validation states
+    @State private var nameError: String?
+    @State private var addressError: String?
+    
+    init(location: Location, onDataChanged: @escaping () -> Void) {
+        self.location = location
+        self.onDataChanged = onDataChanged
+        
+        // Initialize form data with current location values
+        self._name = State(initialValue: location.name)
+        self._address = State(initialValue: location.address)
+        self._comment = State(initialValue: location.comment)
+        self._selectedLocationType = State(initialValue: location.locationType.type)
+    }
+    
     var body: some View {
         NavigationStack {
-            VStack {
-                Text("Location Edit View")
-                    .font(.title)
-                    .padding()
-                
-                Text("This view will be implemented in the future to allow editing of location information.")
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding()
-                
-                Spacer()
+            ScrollView {
+                VStack(spacing: 24) {
+                    // Header
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Edit Location")
+                            .font(.title2)
+                            .fontWeight(.semibold)
+                        
+                        Text("Update the location information below")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                    
+                    // Form Fields
+                    VStack(spacing: 20) {
+                        // Location Name
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Location Name")
+                                .font(.headline)
+                                .foregroundColor(.primary)
+                            
+                            TextField("Enter location name", text: $name)
+                                .textFieldStyle(.roundedBorder)
+                                .onChange(of: name) { validateName() }
+                            
+                            if let nameError = nameError {
+                                Text(nameError)
+                                    .font(.caption)
+                                    .foregroundColor(.red)
+                            }
+                        }
+                        
+                        // Address
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Address")
+                                .font(.headline)
+                                .foregroundColor(.primary)
+                            
+                            AddressAutocompleteView(
+                                address: $address,
+                                placeholder: "Enter full address"
+                            ) { selectedAddress, coordinates in
+                                // Optional: Store coordinates for future use
+                                if let coords = coordinates {
+                                    print("Selected address coordinates: \(coords.latitude), \(coords.longitude)")
+                                }
+                                validateAddress()
+                            }
+                            
+                            if let addressError = addressError {
+                                Text(addressError)
+                                    .font(.caption)
+                                    .foregroundColor(.red)
+                            }
+                        }
+                        
+                        // Location Type
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Location Type")
+                                .font(.headline)
+                                .foregroundColor(.primary)
+                            
+                            LazyVGrid(columns: [
+                                GridItem(.flexible()),
+                                GridItem(.flexible())
+                            ], spacing: 12) {
+                                ForEach(LocationTypeEnum.allCases, id: \.self) { locationType in
+                                    LocationTypeSelectionCard(
+                                        locationType: locationType,
+                                        isSelected: selectedLocationType == locationType,
+                                        onTap: {
+                                            selectedLocationType = locationType
+                                            checkForChanges()
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        
+                        // Additional Notes
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Additional Notes (Optional)")
+                                .font(.headline)
+                                .foregroundColor(.primary)
+                            
+                            TextField("Add context or notes", text: $comment, axis: .vertical)
+                                .textFieldStyle(.roundedBorder)
+                                .lineLimit(3...6)
+                                .onChange(of: comment) { checkForChanges() }
+                        }
+                    }
+                    .padding(.horizontal)
+                    
+                    // Current Values Summary
+                    if hasChanges {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Changes Summary")
+                                .font(.headline)
+                                .foregroundColor(.primary)
+                            
+                            VStack(alignment: .leading, spacing: 8) {
+                                if name != location.name {
+                                    ChangeSummaryRow(
+                                        label: "Name",
+                                        oldValue: location.name,
+                                        newValue: name
+                                    )
+                                }
+                                
+                                if address != location.address {
+                                    ChangeSummaryRow(
+                                        label: "Address",
+                                        oldValue: location.address,
+                                        newValue: address
+                                    )
+                                }
+                                
+                                if selectedLocationType != location.locationType.type {
+                                    ChangeSummaryRow(
+                                        label: "Type",
+                                        oldValue: location.locationType.displayName,
+                                        newValue: selectedLocationType.displayName
+                                    )
+                                }
+                                
+                                if comment != location.comment {
+                                    ChangeSummaryRow(
+                                        label: "Notes",
+                                        oldValue: location.comment.isEmpty ? "None" : location.comment,
+                                        newValue: comment.isEmpty ? "None" : comment
+                                    )
+                                }
+                            }
+                            .padding()
+                            .background(Color(.systemGray6))
+                            .cornerRadius(12)
+                        }
+                        .padding(.horizontal)
+                    }
+                    
+                    Spacer(minLength: 100)
+                }
             }
             .navigationTitle("Edit Location")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
-                        // Dismiss sheet
+                        dismiss()
                     }
                 }
                 
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Save") {
-                        onDataChanged()
-                        // Dismiss sheet
+                        Task {
+                            await saveLocation()
+                        }
                     }
                     .fontWeight(.semibold)
+                    .disabled(!hasChanges || isSaving || !isFormValid)
+                }
+            }
+            .alert("Error", isPresented: $showError) {
+                Button("OK") { }
+            } message: {
+                Text(errorMessage)
+            }
+            .onAppear {
+                // Clean the address when the view appears
+                address = cleanAddress(address)
+                checkForChanges()
+            }
+            .overlay {
+                if isSaving {
+                    Color.black.opacity(0.3)
+                        .ignoresSafeArea()
+                    
+                    VStack(spacing: 16) {
+                        ProgressView()
+                            .scaleEffect(1.2)
+                        
+                        Text("Saving changes...")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                    }
+                    .padding()
+                    .background(Color.black.opacity(0.8))
+                    .cornerRadius(12)
+                }
+            }
+        }
+        .onAppear {
+            checkForChanges()
+        }
+    }
+    
+    // MARK: - Validation Methods
+    
+    private func validateName() {
+        nameError = nil
+        if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            nameError = "Location name is required"
+        } else if name.count < 2 {
+            nameError = "Location name must be at least 2 characters"
+        } else if name.count > 100 {
+            nameError = "Location name must be less than 100 characters"
+        }
+        checkForChanges()
+    }
+    
+    private func validateAddress() {
+        addressError = nil
+        if address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            addressError = "Address is required"
+        } else if address.count < 5 {
+            addressError = "Address must be at least 5 characters"
+        } else if address.count > 200 {
+            addressError = "Address must be less than 200 characters"
+        }
+        checkForChanges()
+    }
+    
+    private var isFormValid: Bool {
+        return nameError == nil && addressError == nil &&
+               !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+               !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    
+    private func checkForChanges() {
+        let cleanedOriginalAddress = cleanAddress(location.address)
+        hasChanges = name != location.name ||
+                    address != cleanedOriginalAddress ||
+                    selectedLocationType != location.locationType.type ||
+                    comment != location.comment
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func cleanAddress(_ address: String) -> String {
+        // Split the address by commas to identify components
+        let components = address.components(separatedBy: ", ").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        
+        // Check for duplicated street number and name at the beginning
+        if components.count >= 2 {
+            let firstComponent = components[0]
+            let secondComponent = components[1]
+            
+            // Check if the first component is a street address (contains number and street name)
+            // and if the second component starts with the same street number
+            if let firstSpaceIndex = firstComponent.firstIndex(of: " "),
+               let secondSpaceIndex = secondComponent.firstIndex(of: " ") {
+                let firstNumber = String(firstComponent[..<firstSpaceIndex])
+                let secondNumber = String(secondComponent[..<secondSpaceIndex])
+                
+                // If the numbers match, remove the duplicate
+                if firstNumber == secondNumber && firstComponent == secondComponent {
+                    // Remove the first duplicate component
+                    return components.dropFirst().joined(separator: ", ")
+                }
+            }
+        }
+        
+        return address
+    }
+    
+    // MARK: - Save Method
+    
+    private func saveLocation() async {
+        isSaving = true
+        
+        do {
+            // Update the location with new values
+            location.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            location.address = cleanAddress(address.trimmingCharacters(in: .whitespacesAndNewlines))
+            location.comment = comment.trimmingCharacters(in: .whitespacesAndNewlines)
+            location.updatedAt = Date()
+            
+            // Update location type if changed
+            if selectedLocationType != location.locationType.type {
+                location.locationType = LocationType(type: selectedLocationType)
+            }
+            
+            // Save using data service
+            try await dataService.updateLocation(location)
+            
+            // Notify parent view
+            onDataChanged()
+            
+            // Dismiss the view
+            dismiss()
+            
+        } catch {
+            await MainActor.run {
+                errorMessage = "Failed to save location: \(error.localizedDescription)"
+                showError = true
+            }
+        }
+        
+        await MainActor.run {
+            isSaving = false
+        }
+    }
+}
+
+// MARK: - Supporting Views
+
+struct LocationTypeSelectionCard: View {
+    let locationType: LocationTypeEnum
+    let isSelected: Bool
+    let onTap: () -> Void
+    
+    var body: some View {
+        Button(action: onTap) {
+            VStack(spacing: 8) {
+                Image(systemName: locationType.icon)
+                    .font(.title2)
+                    .foregroundColor(isSelected ? .white : .accentColor)
+                
+                Text(locationType.displayName)
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundColor(isSelected ? .white : .primary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .padding(.horizontal, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(isSelected ? Color.accentColor : Color(.systemGray6))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(isSelected ? Color.accentColor : Color(.systemGray4), lineWidth: 1)
+            )
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+}
+
+struct ChangeSummaryRow: View {
+    let label: String
+    let oldValue: String
+    let newValue: String
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .font(.caption)
+                .fontWeight(.medium)
+                .foregroundColor(.secondary)
+            
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("From:")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                    Text(oldValue)
+                        .font(.caption)
+                        .foregroundColor(.red)
+                        .strikethrough()
+                }
+                
+                Spacer()
+                
+                Image(systemName: "arrow.right")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                
+                Spacer()
+                
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("To:")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                    Text(newValue)
+                        .font(.caption)
+                        .foregroundColor(.green)
+                        .fontWeight(.medium)
                 }
             }
         }

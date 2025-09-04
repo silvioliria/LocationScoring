@@ -53,7 +53,7 @@ struct ScorecardView: View {
                 HStack {
                     Text("Net Monthly:")
                     Spacer()
-                    Text(location.financials?.netMonthly ?? 0, format: .currency(code: ""))
+                    Text(String(format: "$%.2f", location.financials?.netMonthly ?? 0))
                         .font(.title)
                         .fontWeight(.bold)
                         .foregroundColor(.primary)

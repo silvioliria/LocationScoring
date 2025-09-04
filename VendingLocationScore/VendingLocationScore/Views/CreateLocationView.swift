@@ -26,12 +26,14 @@ struct CreateLocationView: View {
     @State private var comment = ""
     @State private var selectedLocationType: LocationTypeEnum = .office
     
-
-    
     // UI states
     @State private var isCreating = false
     @State private var showError = false
     @State private var errorMessage = ""
+    
+    // Validation states
+    @State private var nameError: String?
+    @State private var addressError: String?
     
     private let totalSteps = 3
     
@@ -154,7 +156,13 @@ struct CreateLocationView: View {
                     
                     TextField("Enter location name", text: $name)
                         .textFieldStyle(.roundedBorder)
-                        .onChange(of: name) { validateBasicInfo() }
+                        .onChange(of: name) { validateName() }
+                    
+                    if let nameError = nameError {
+                        Text(nameError)
+                            .font(.caption)
+                            .foregroundColor(.red)
+                    }
                 }
                 
                 VStack(alignment: .leading, spacing: 12) {
@@ -162,9 +170,22 @@ struct CreateLocationView: View {
                         .font(.headline)
                         .foregroundColor(.primary)
                     
-                    TextField("Enter full address", text: $address)
-                        .textFieldStyle(.roundedBorder)
-                        .onChange(of: address) { validateBasicInfo() }
+                    AddressAutocompleteView(
+                        address: $address,
+                        placeholder: "Enter full address"
+                    ) { selectedAddress, coordinates in
+                        // Optional: Store coordinates for future use
+                        if let coords = coordinates {
+                            print("Selected address coordinates: \(coords.latitude), \(coords.longitude)")
+                        }
+                        validateAddress()
+                    }
+                    
+                    if let addressError = addressError {
+                        Text(addressError)
+                            .font(.caption)
+                            .foregroundColor(.red)
+                    }
                 }
                 
                 VStack(alignment: .leading, spacing: 12) {
@@ -340,9 +361,34 @@ struct CreateLocationView: View {
     
     // MARK: - Validation
     
+    private func validateName() {
+        nameError = nil
+        if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            nameError = "Location name is required"
+        } else if name.count < 2 {
+            nameError = "Location name must be at least 2 characters"
+        } else if name.count > 100 {
+            nameError = "Location name must be less than 100 characters"
+        }
+        validateBasicInfo()
+    }
+    
+    private func validateAddress() {
+        addressError = nil
+        if address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            addressError = "Address is required"
+        } else if address.count < 5 {
+            addressError = "Address must be at least 5 characters"
+        } else if address.count > 200 {
+            addressError = "Address must be less than 200 characters"
+        }
+        validateBasicInfo()
+    }
+    
     private func validateBasicInfo() {
-        canProceedToNext = !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-                           !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        canProceedToNext = nameError == nil && addressError == nil &&
+                          !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+                          !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
     
     private func validateModuleSelection() {

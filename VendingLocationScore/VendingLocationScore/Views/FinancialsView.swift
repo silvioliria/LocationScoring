@@ -11,296 +11,149 @@ struct FinancialsView: View {
     
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
+            VStack(spacing: 20) {
                 // Traffic & Conversion Section
-                StickyHeaderView(
+                MetricsSectionCard(
                     title: "Traffic & Conversion",
-                    icon: "person.3",
-                    iconColor: .blue,
-                    backgroundColor: Color.blue.opacity(0.1)
+                    icon: "person.3.fill",
+                    iconColor: .blue
                 ) {
-                    VStack(spacing: 8) {
-                        HStack {
-                            Text("Daily Foot Traffic:")
-                            Spacer()
-                            TextField("100", value: footTrafficBinding, format: .number)
-                                .keyboardType(.numberPad)
-                                .textFieldStyle(RoundedBorderTextFieldStyle())
-                                .frame(width: 80)
-                        }
+                    VStack(spacing: 16) {
+                        FinancialIntegerInputField(
+                            title: "Daily Foot Traffic",
+                            placeholder: "100",
+                            value: footTrafficBinding,
+                            notes: localFinancials?.footTrafficDailyNotes
+                        )
                         
-                        if let notes = localFinancials?.footTrafficDailyNotes, !notes.isEmpty {
-                            Text(notes)
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-                        
-                        HStack {
-                            Text("Capture Rate:")
-                            Spacer()
-                            TextField("0.05", value: capturePctBinding, format: .percent)
-                                .keyboardType(.decimalPad)
-                                .textFieldStyle(RoundedBorderTextFieldStyle())
-                                .frame(width: 80)
-                        }
-                        
-                        if let notes = localFinancials?.capturePctNotes, !notes.isEmpty {
-                            Text(notes)
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
+                        FinancialInputField(
+                            title: "Capture Rate",
+                            placeholder: "0.05",
+                            value: capturePctBinding,
+                            format: .percentage,
+                            notes: localFinancials?.capturePctNotes
+                        )
                     }
-                    .padding()
                 }
                 
                 // Transaction Metrics Section
-                StickyHeaderView(
+                MetricsSectionCard(
                     title: "Transaction Metrics",
-                    icon: "creditcard",
-                    iconColor: .green,
-                    backgroundColor: Color.green.opacity(0.1)
+                    icon: "creditcard.fill",
+                    iconColor: .green
                 ) {
-                    VStack(spacing: 8) {
-                        HStack {
-                            Text("Days per Month:")
-                            Spacer()
-                            TextField("30", value: daysBinding, format: .number)
-                                .keyboardType(.numberPad)
-                                .textFieldStyle(RoundedBorderTextFieldStyle())
-                                .frame(width: 80)
-                        }
+                    VStack(spacing: 16) {
+                        FinancialIntegerInputField(
+                            title: "Days per Month",
+                            placeholder: "30",
+                            value: daysBinding,
+                            notes: localFinancials?.daysNotes
+                        )
                         
-                        HStack {
-                            Text("Avg Ticket:")
-                            Spacer()
-                            Text("$")
-                                .foregroundColor(.secondary)
-                            TextField("2.50", value: avgTicketBinding, format: .currency(code: "USD"))
-                                .keyboardType(.decimalPad)
-                                .textFieldStyle(RoundedBorderTextFieldStyle())
-                                .frame(width: 100)
-                        }
-                        
-                        if let notes = localFinancials?.avgTicketNotes, !notes.isEmpty {
-                            Text(notes)
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
+                        FinancialInputField(
+                            title: "Average Ticket",
+                            placeholder: "2.50",
+                            value: avgTicketBinding,
+                            format: .currency,
+                            notes: localFinancials?.avgTicketNotes
+                        )
                     }
-                    .padding()
                 }
                 
                 // Cost Metrics Section
-                StickyHeaderView(
+                MetricsSectionCard(
                     title: "Cost Metrics",
-                    icon: "dollarsign.circle",
-                    iconColor: .red,
-                    backgroundColor: Color.red.opacity(0.1)
+                    icon: "dollarsign.circle.fill",
+                    iconColor: .red
                 ) {
-                    VStack(spacing: 8) {
-                        HStack {
-                            Text("COGS per Vend:")
-                            Spacer()
-                            Text("$")
-                                .foregroundColor(.secondary)
-                            TextField("0.75", value: cogsBinding, format: .currency(code: "USD"))
-                                .keyboardType(.decimalPad)
-                                .textFieldStyle(RoundedBorderTextFieldStyle())
-                                .frame(width: 100)
-                        }
+                    VStack(spacing: 16) {
+                        FinancialInputField(
+                            title: "COGS per Vend",
+                            placeholder: "0.75",
+                            value: cogsBinding,
+                            format: .currency,
+                            notes: localFinancials?.cogsNotes
+                        )
                         
-                        HStack {
-                            Text("Variable Costs per Vend:")
-                            Spacer()
-                            Text("$")
-                                .foregroundColor(.secondary)
-                            TextField("0.25", value: variableCostsBinding, format: .currency(code: "USD"))
-                                .keyboardType(.decimalPad)
-                                .textFieldStyle(RoundedBorderTextFieldStyle())
-                                .frame(width: 100)
-                        }
-                        
-                        if let notes = localFinancials?.cogsNotes, !notes.isEmpty {
-                            Text(notes)
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-                        
-                        if let notes = localFinancials?.variableCostsNotes, !notes.isEmpty {
-                            Text(notes)
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
+                        FinancialInputField(
+                            title: "Variable Costs per Vend",
+                            placeholder: "0.25",
+                            value: variableCostsBinding,
+                            format: .currency,
+                            notes: localFinancials?.variableCostsNotes
+                        )
                     }
-                    .padding()
                 }
                 
                 // Route Metrics Section
-                StickyHeaderView(
+                MetricsSectionCard(
                     title: "Route Metrics",
-                    icon: "car",
-                    iconColor: .orange,
-                    backgroundColor: Color.orange.opacity(0.1)
+                    icon: "car.fill",
+                    iconColor: .orange
                 ) {
-                    VStack(spacing: 8) {
-                        HStack {
-                            Text("Route Visit Cost:")
-                            Spacer()
-                            Text("$")
-                                .foregroundColor(.secondary)
-                            TextField("50.00", value: routeVisitCostBinding, format: .currency(code: "USD"))
-                                .keyboardType(.decimalPad)
-                                .textFieldStyle(RoundedBorderTextFieldStyle())
-                                .frame(width: 100)
-                        }
+                    VStack(spacing: 16) {
+                        FinancialInputField(
+                            title: "Route Visit Cost",
+                            placeholder: "50.00",
+                            value: routeVisitCostBinding,
+                            format: .currency,
+                            notes: localFinancials?.routeVisitCostNotes
+                        )
                         
-                        HStack {
-                            Text("Visits per Month:")
-                            Spacer()
-                            TextField("4", value: routeVisitsBinding, format: .number)
-                                .keyboardType(.numberPad)
-                                .textFieldStyle(RoundedBorderTextFieldStyle())
-                                .frame(width: 80)
-                        }
-                        
-                        if let notes = localFinancials?.routeVisitCostNotes, !notes.isEmpty {
-                            Text(notes)
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
+                        FinancialIntegerInputField(
+                            title: "Visits per Month",
+                            placeholder: "4",
+                            value: routeVisitsBinding,
+                            notes: localFinancials?.routeVisitsNotes
+                        )
                     }
-                    .padding()
                 }
                 
                 // Financial Terms Section
-                StickyHeaderView(
+                MetricsSectionCard(
                     title: "Financial Terms",
-                    icon: "handshake",
-                    iconColor: .purple,
-                    backgroundColor: Color.purple.opacity(0.1)
+                    icon: "handshake.fill",
+                    iconColor: .purple
                 ) {
-                    VStack(spacing: 8) {
-                        HStack {
-                            Text("Host Commission:")
-                            Spacer()
-                            TextField("0.15", value: commissionPctBinding, format: .percent)
-                                .keyboardType(.decimalPad)
-                                .textFieldStyle(RoundedBorderTextFieldStyle())
-                                .frame(width: 80)
-                        }
+                    VStack(spacing: 16) {
+                        FinancialInputField(
+                            title: "Host Commission",
+                            placeholder: "0.15",
+                            value: commissionPctBinding,
+                            format: .percentage,
+                            notes: localFinancials?.commissionPctNotes
+                        )
                         
-                        HStack {
-                            Text("CAPEX (Equipment):")
-                            Spacer()
-                            Text("$")
-                                .foregroundColor(.secondary)
-                            TextField("0.00", value: capexBinding, format: .currency(code: "USD"))
-                                .keyboardType(.decimalPad)
-                                .textFieldStyle(RoundedBorderTextFieldStyle())
-                                .frame(width: 100)
-                        }
-                        
-                        if let notes = localFinancials?.commissionPctNotes, !notes.isEmpty {
-                            Text(notes)
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
+                        FinancialInputField(
+                            title: "CAPEX (Equipment)",
+                            placeholder: "0.00",
+                            value: capexBinding,
+                            format: .currency,
+                            notes: localFinancials?.capexNotes
+                        )
                     }
-                    .padding()
                 }
                 
                 // Calculated Results Section
-                StickyHeaderView(
-                    title: "Calculated Results",
-                    icon: "chart.bar.xaxis",
-                    iconColor: .indigo,
-                    backgroundColor: Color.indigo.opacity(0.1)
-                ) {
-                    
-                    VStack(spacing: 8) {
-                        HStack {
-                            Text("Expected Transactions/Day:")
-                            Spacer()
-                            Text("\(String(format: "%.1f", calculatedTxDay))")
-                                .font(.system(.body, design: .monospaced))
-                                .foregroundColor(.secondary)
-                        }
-                        
-                        HStack {
-                            Text("Gross Revenue/Month:")
-                            Spacer()
-                            Text(formatCurrency(calculatedGrossMonthly))
-                                .font(.system(.body, design: .monospaced))
-                                .foregroundColor(.green)
-                        }
-                        
-                        HStack {
-                            Text("Product Costs/Month:")
-                            Spacer()
-                            Text(formatCurrency(calculatedProductCostsMonthly))
-                                .font(.system(.body, design: .monospaced))
-                                .foregroundColor(.red)
-                        }
-                        
-                        HStack {
-                            Text("Route Costs/Month:")
-                            Spacer()
-                            Text(formatCurrency(calculatedRouteCostsMonthly))
-                                .font(.system(.body, design: .monospaced))
-                                .foregroundColor(.orange)
-                        }
-                        
-                        HStack {
-                            Text("Commission/Month:")
-                            Spacer()
-                            Text(formatCurrency(calculatedCommissionMonthly))
-                                .font(.system(.body, design: .monospaced))
-                                .foregroundColor(.purple)
-                        }
-                        
-                        Divider()
-                        
-                        HStack {
-                            Text("Net Profit/Month:")
-                                .fontWeight(.semibold)
-                            Spacer()
-                            Text(formatCurrency(calculatedNetMonthly))
-                                .font(.system(.body, design: .monospaced))
-                                .fontWeight(.semibold)
-                                .foregroundColor(calculatedNetMonthly >= 0 ? .green : .red)
-                        }
-                        
-                        HStack {
-                            Text("Per-Vend Margin:")
-                            Spacer()
-                            Text("\(String(format: "%.1f", calculatedPerVendMarginPct * 100))%")
-                                .font(.system(.body, design: .monospaced))
-                                .foregroundColor(calculatedPerVendMarginPct >= 0 ? .green : .red)
-                        }
-                        
-                        HStack {
-                            Text("Break-even Tx/Day:")
-                            Spacer()
-                            Text("\(String(format: "%.1f", calculatedBreakevenTxDay))")
-                                .font(.system(.body, design: .monospaced))
-                                .foregroundColor(.secondary)
-                        }
-                        
-                        if calculatedCapex > 0 {
-                            HStack {
-                                Text("Payback Period:")
-                                Spacer()
-                                Text("\(String(format: "%.1f", calculatedPaybackMonths)) months")
-                                    .font(.system(.body, design: .monospaced))
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-                    }
-                    .padding()
-                }
+                FinancialResultsCard(
+                    results: FinancialResultsCard.FinancialResults(
+                        expectedTransactionsPerDay: calculatedTxDay,
+                        grossRevenueMonthly: calculatedGrossMonthly,
+                        productCostsMonthly: calculatedProductCostsMonthly,
+                        routeCostsMonthly: calculatedRouteCostsMonthly,
+                        commissionMonthly: calculatedCommissionMonthly,
+                        netProfitMonthly: calculatedNetMonthly,
+                        perVendMarginPct: calculatedPerVendMarginPct,
+                        breakevenTxDay: calculatedBreakevenTxDay,
+                        paybackMonths: calculatedCapex > 0 ? calculatedPaybackMonths : nil
+                    )
+                )
             }
-            .padding()
+            .padding(.horizontal, 16)
+            .padding(.top, 20)
+            .padding(.bottom, 24)
         }
+        .background(Color(.systemGroupedBackground))
         .navigationTitle("Financials")
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
@@ -631,7 +484,7 @@ struct FinancialsView: View {
     }
     
     private func formatCurrency(_ value: Double) -> String {
-        return value.formatted(.currency(code: "USD"))
+        return String(format: "$%.2f", value)
     }
     
     private func hideKeyboard() {
