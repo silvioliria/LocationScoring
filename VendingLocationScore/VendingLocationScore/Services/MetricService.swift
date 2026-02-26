@@ -216,8 +216,10 @@ class MetricService: ObservableObject {
             try migrateSchoolMetrics(from: location, to: locationMetrics)
         case .residential:
             try migrateResidentialMetrics(from: location, to: locationMetrics)
+        case .industrial:
+            break // Industrial metrics are managed directly via IndustrialMetrics model
         }
-        
+
         try context.save()
     }
     

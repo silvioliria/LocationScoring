@@ -14,19 +14,19 @@ class DataCleanupService: ObservableObject {
     
     /// Cleans up corrupted data and validates all locations
     func cleanupCorruptedData() async throws {
-        print("🧹 Starting data cleanup...")
+        DebugLog.log("🧹 Starting data cleanup...")
         
         // Use the LocationWrapper for safe operations
         let locations = try locationWrapper.safeFetchLocations()
-        print("📊 Found \(locations.count) locations to validate")
+        DebugLog.log("📊 Found \(locations.count) locations to validate")
         
         // The LocationWrapper already handles validation and repair
         // Just report the results
         let validationResult = try locationWrapper.validateAllLocations()
         
-        print("🧹 Data cleanup completed:")
-        print("   - Valid locations: \(validationResult.validLocations)")
-        print("   - Fixed locations: \(validationResult.corruptedLocations)")
+        DebugLog.log("🧹 Data cleanup completed:")
+        DebugLog.log("   - Valid locations: \(validationResult.validLocations)")
+        DebugLog.log("   - Fixed locations: \(validationResult.corruptedLocations)")
     }
     
     /// Attempts to fix a corrupted location
@@ -35,26 +35,26 @@ class DataCleanupService: ObservableObject {
         if location.id == UUID.init() {
             // Generate a new valid ID
             location.id = UUID()
-            print("   🔧 Generated new ID for location: \(location.name)")
+            DebugLog.log("   🔧 Generated new ID for location: \(location.name)")
         }
         
         // Check if name is empty
         if location.name.isEmpty {
             location.name = "Unknown Location"
-            print("   🔧 Fixed empty name for location")
+            DebugLog.log("   🔧 Fixed empty name for location")
         }
         
         // Check if address is empty
         if location.address.isEmpty {
             location.address = "Unknown Address"
-            print("   🔧 Fixed empty address for location")
+            DebugLog.log("   🔧 Fixed empty address for location")
         }
         
         // Check if locationType is valid (it's non-optional, so we just ensure it has a valid type)
         if location.locationType.type.rawValue.isEmpty {
             // Create a default location type
             location.locationType = LocationType(type: .office)
-            print("   🔧 Created default location type for location")
+            DebugLog.log("   🔧 Created default location type for location")
         }
         
         // Location is now considered valid after repair
@@ -63,7 +63,7 @@ class DataCleanupService: ObservableObject {
     
     /// Completely resets the data store (use with caution!)
     func resetDataStore() async throws {
-        print("🗑️ Resetting data store...")
+        DebugLog.log("🗑️ Resetting data store...")
         
         // Delete all locations
         let locations = try modelContext.fetch(FetchDescriptor<Location>())
@@ -90,19 +90,19 @@ class DataCleanupService: ObservableObject {
         // Save changes
         try modelContext.save()
         
-        print("✅ Data store reset completed")
+        DebugLog.log("✅ Data store reset completed")
     }
     
     /// Validates the entire data store
     func validateDataStore() async throws -> DataStoreValidationResult {
-        print("🔍 Validating data store...")
+        DebugLog.log("🔍 Validating data store...")
         
         // Use the LocationWrapper for safe validation
         let validationResult = try locationWrapper.validateAllLocations()
         
-        print("🔍 Data store validation completed:")
-        print("   - Valid locations: \(validationResult.validLocations)")
-        print("   - Corrupted locations: \(validationResult.corruptedLocations)")
+        DebugLog.log("🔍 Data store validation completed:")
+        DebugLog.log("   - Valid locations: \(validationResult.validLocations)")
+        DebugLog.log("   - Corrupted locations: \(validationResult.corruptedLocations)")
         
         return DataStoreValidationResult(
             totalLocations: validationResult.totalLocations,

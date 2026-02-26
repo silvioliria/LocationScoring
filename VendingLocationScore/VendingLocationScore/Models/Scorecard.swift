@@ -17,6 +17,7 @@ final class Scorecard: Codable {
     var hospitalMetricsScore: Double
     var schoolMetricsScore: Double
     var residentialMetricsScore: Double
+    var industrialMetricsScore: Double
     
     // Notes and comments
     var overallNotes: String
@@ -39,6 +40,7 @@ final class Scorecard: Codable {
         self.hospitalMetricsScore = 0.0
         self.schoolMetricsScore = 0.0
         self.residentialMetricsScore = 0.0
+        self.industrialMetricsScore = 0.0
         self.overallNotes = ""
         self.generalNotes = ""
         self.typeSpecificNotes = ""
@@ -51,7 +53,7 @@ final class Scorecard: Codable {
 
     enum CodingKeys: String, CodingKey {
         case id, overallScore, generalScore, typeSpecificScore, financialScore
-        case generalMetricsScore, officeMetricsScore, hospitalMetricsScore, schoolMetricsScore, residentialMetricsScore
+        case generalMetricsScore, officeMetricsScore, hospitalMetricsScore, schoolMetricsScore, residentialMetricsScore, industrialMetricsScore
         case overallNotes, generalNotes, typeSpecificNotes, financialNotes, lastUpdated, createdAt
     }
 
@@ -67,6 +69,7 @@ final class Scorecard: Codable {
         hospitalMetricsScore = try container.decode(Double.self, forKey: .hospitalMetricsScore)
         schoolMetricsScore = try container.decode(Double.self, forKey: .schoolMetricsScore)
         residentialMetricsScore = try container.decode(Double.self, forKey: .residentialMetricsScore)
+        industrialMetricsScore = (try? container.decodeIfPresent(Double.self, forKey: .industrialMetricsScore)) ?? 0.0
         overallNotes = try container.decode(String.self, forKey: .overallNotes)
         generalNotes = try container.decode(String.self, forKey: .generalNotes)
         typeSpecificNotes = try container.decode(String.self, forKey: .typeSpecificNotes)
@@ -87,6 +90,7 @@ final class Scorecard: Codable {
         try container.encode(hospitalMetricsScore, forKey: .hospitalMetricsScore)
         try container.encode(schoolMetricsScore, forKey: .schoolMetricsScore)
         try container.encode(residentialMetricsScore, forKey: .residentialMetricsScore)
+        try container.encode(industrialMetricsScore, forKey: .industrialMetricsScore)
         try container.encode(overallNotes, forKey: .overallNotes)
         try container.encode(generalNotes, forKey: .generalNotes)
         try container.encode(typeSpecificNotes, forKey: .typeSpecificNotes)
@@ -139,6 +143,8 @@ final class Scorecard: Codable {
             schoolMetricsScore = score
         case .residential:
             residentialMetricsScore = score
+        case .industrial:
+            industrialMetricsScore = score
         }
         lastUpdated = Date()
     }

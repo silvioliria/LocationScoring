@@ -409,6 +409,92 @@ enum SchoolMetricType: String, CaseIterable, Identifiable, ModuleMetricType {
     }
 }
 
+// Industrial Metrics
+enum IndustrialMetricType: String, CaseIterable, Identifiable, ModuleMetricType {
+    case shiftWorkerAccess  = "ind_shift_worker_access"
+    case warehouseSize      = "ind_warehouse_size"
+    case employeeCount      = "ind_employee_count"
+    case breakRoomAccess    = "ind_break_room_access"
+    case safetyRestrictions = "ind_safety_restrictions"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .shiftWorkerAccess:  return "Shift Worker Access"
+        case .warehouseSize:      return "Warehouse Size"
+        case .employeeCount:      return "Employee Count"
+        case .breakRoomAccess:    return "Break Room Access"
+        case .safetyRestrictions: return "Safety Restrictions"
+        }
+    }
+
+    var description: String {
+        switch self {
+        case .shiftWorkerAccess:
+            return "24/7 shift worker presence and access patterns. Consistent shift rotations ensure around-the-clock vending demand."
+        case .warehouseSize:
+            return "Overall footprint of the facility. Larger warehouses typically house more workers and support multiple vending placements."
+        case .employeeCount:
+            return "Total workforce size including all shifts. Higher headcount directly drives vending transaction volume."
+        case .breakRoomAccess:
+            return "Presence and quality of dedicated break rooms. A dedicated break room concentrates dwell time near the machine."
+        case .safetyRestrictions:
+            return "Food-handling and PPE regulations on the floor. Fewer restrictions simplify placement and product mix compliance."
+        }
+    }
+
+    func starDescription(for star: Int) -> String {
+        switch self {
+        case .shiftWorkerAccess:
+            switch star {
+            case 1: return "Day shift only"
+            case 2: return "2 shifts, limited overlap"
+            case 3: return "2 full shifts"
+            case 4: return "3 shifts, partial 24/7"
+            case 5: return "True 24/7 coverage"
+            default: return ""
+            }
+        case .warehouseSize:
+            switch star {
+            case 1: return "< 10,000 sq ft"
+            case 2: return "10k–50k sq ft"
+            case 3: return "50k–150k sq ft"
+            case 4: return "150k–500k sq ft"
+            case 5: return "> 500k sq ft"
+            default: return ""
+            }
+        case .employeeCount:
+            switch star {
+            case 1: return "< 25 employees"
+            case 2: return "25–99 employees"
+            case 3: return "100–249 employees"
+            case 4: return "250–499 employees"
+            case 5: return "500+ employees"
+            default: return ""
+            }
+        case .breakRoomAccess:
+            switch star {
+            case 1: return "No dedicated break area"
+            case 2: return "Informal break area"
+            case 3: return "Basic break room"
+            case 4: return "Good break room"
+            case 5: return "Multiple dedicated break rooms"
+            default: return ""
+            }
+        case .safetyRestrictions:
+            switch star {
+            case 1: return "Severe restrictions (PPE at machine)"
+            case 2: return "Heavy restrictions"
+            case 3: return "Moderate restrictions"
+            case 4: return "Light restrictions"
+            case 5: return "No food-handling restrictions"
+            default: return ""
+            }
+        }
+    }
+}
+
 // MARK: - Metric Wrapper for Sheet Presentation
 
 struct MetricWrapper: Identifiable {

@@ -10,7 +10,7 @@ Goals
 
 Platform & Stack
 	•	iOS 16+; SwiftUI UI; SwiftData or GRDB + SQLite for persistence (choose one and justify).
-	•	Dependency-light. Add only what’s needed for PDF export and CSV import/export.
+	•	Dependency-light. Add only what's needed for PDF export and CSV import/export.
 	•	Architecture: MVVM. Unit tests with XCTest.
 
 Core Entities & Data Model
@@ -55,7 +55,7 @@ Scorecard (computed + partially user-scored)
 	•	demographicFit (0.10) → manual 1–5
 	•	competitiveGap (0.10) → manual 1–5
 	•	logisticsInfrastructure (0.15) → manual 1–5
-	•	moduleSpecificFactors (0.25) → average of selected ModuleDetails “Your Value” items (map fields to 1–5 sliders)
+	•	moduleSpecificFactors (0.25) → average of selected ModuleDetails "Your Value" items (map fields to 1–5 sliders)
 	•	financialTermsAndROI (0.20) → manual 1–5 or derived from netMonthly vs. threshold (see below; implement as manual with helper suggestion)
 	•	weightedTotal = Σ(weight * score)/Σ(weights) (normalize to 0–1 or keep 0–5 and divide by 5—choose one and keep consistent)
 	•	Decision:
@@ -66,16 +66,16 @@ Scorecard (computed + partially user-scored)
 UX Flows
 
 1) Create Location
-	•	Screen: “New Location” → fields: Name, Address (Apple Maps lookup optional), Module selector.
+	•	Screen: "New Location" → fields: Name, Address (Apple Maps lookup optional), Module selector.
 	•	After save, navigate to a tabbed detail view: Overview | General | Module | Financials | Scorecard | Photos.
 
 2) General
 	•	Form with helper text and examples.
-	•	Foot Traffic is numeric; show a helper button “How to count” with quick tips.
+	•	Foot Traffic is numeric; show a helper button "How to count" with quick tips.
 
 3) Module
 	•	Render fields specific to chosen module.
-	•	Use segmented controls, toggles, and 1–5 sliders for “Your Value” metrics when they represent quality; text fields where appropriate.
+	•	Use segmented controls, toggles, and 1–5 sliders for "Your Value" metrics when they represent quality; text fields where appropriate.
 
 4) Financials
 	•	Inputs on top; Calculated section below showing Gross, Net (read-only).
@@ -104,8 +104,8 @@ Validation Rules
 	•	Numbers must be ≥ 0; show inline errors beneath fields.
 
 Seeding & Hints
-	•	Provide a “Create Sample Location” action that fills realistic dummy data for each module to demo calculations.
-	•	In Scorecard, show a non-blocking hint “Given your Net $/mo (netMonthly), we suggest Financial terms score of X” where X maps to tiers (e.g., ≥$250 → 5, $150–249 → 4, $75–149 → 3, $1–74 → 2, ≤$0 → 1). User can override.
+	•	Provide a "Create Sample Location" action that fills realistic dummy data for each module to demo calculations.
+	•	In Scorecard, show a non-blocking hint "Given your Net $/mo (netMonthly), we suggest Financial terms score of X" where X maps to tiers (e.g., ≥$250 → 5, $150–249 → 4, $75–149 → 3, $1–74 → 2, ≤$0 → 1). User can override.
 
 Accessibility & Polish
 	•	Dynamic Type support.

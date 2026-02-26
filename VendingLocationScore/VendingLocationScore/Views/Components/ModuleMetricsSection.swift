@@ -15,6 +15,8 @@ struct ModuleMetricsSection: View {
             HospitalMetricsView(location: location, onDataChanged: onDataChanged)
         case .school:
             SchoolMetricsView(location: location, onDataChanged: onDataChanged)
+        case .industrial:
+            IndustrialMetricsView(location: location, onDataChanged: onDataChanged)
         }
     }
 }

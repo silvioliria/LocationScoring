@@ -10,81 +10,60 @@ struct CentralizedMetricsView: View {
     @StateObject private var metricService = MetricService.shared
     
     @State private var metricsByCategory: [MetricCategory: [CombinedMetric]] = [:]
-    @State private var selectedMetric: CombinedMetric?
-    @State private var overallScore: Double = 0.0
-    @State private var completionPercentage: Double = 0.0
     @State private var isLoading = true
     @State private var errorMessage: String?
     
     var body: some View {
-        NavigationStack {
-            ZStack {
-                // Background
-                LinearGradient(
-                    colors: [Color.blue.opacity(0.05), Color.purple.opacity(0.02)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
-                
-                if isLoading {
-                    ProgressView("Loading metrics...")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    ScrollView {
-                        LazyVStack(spacing: 20) {
-                            // Overall Score Widget
-                            OverallScoreWidget(
-                                score: overallScore,
-                                completionPercentage: completionPercentage,
-                                location: location
-                            )
-                            
-                            // Metrics by Category
-                            ForEach(Array(metricsByCategory.keys.sorted(by: { $0.displayName < $1.displayName })), id: \.self) { category in
-                                CategorySection(
-                                    category: category,
-                                    metrics: metricsByCategory[category] ?? [],
-                                    onMetricTap: { metric in
-                                        selectedMetric = metric
+        ZStack {
+            // Background
+            LinearGradient(
+                colors: [Color.blue.opacity(0.05), Color.purple.opacity(0.02)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea()
+
+            if isLoading {
+                ProgressView("Loading metrics...")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 20) {
+                        // Metrics by Category
+                        ForEach(Array(metricsByCategory.keys.sorted(by: { $0.displayName < $1.displayName })), id: \.self) { category in
+                            CategorySection(
+                                category: category,
+                                metrics: metricsByCategory[category] ?? [],
+                                onRatingChanged: { metric, rating in
+                                    Task {
+                                        await saveMetric(metric: metric, rating: rating, notes: metric.notes)
                                     }
-                                )
-                            }
-                            
-                            // Bottom spacing
-                            Spacer(minLength: 20)
+                                }
+                            )
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.top, 16)
+
+                        // Bottom spacing
+                        Spacer(minLength: 20)
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
                 }
             }
-            .navigationTitle(location.name)
-            .navigationBarTitleDisplayMode(.large)
-            .refreshable {
-                await loadMetrics()
+        }
+        .navigationTitle("General Metrics")
+        .navigationBarTitleDisplayMode(.large)
+        .refreshable {
+            await loadMetrics()
+        }
+        .task {
+            await loadMetrics()
+        }
+        .alert("Error", isPresented: .constant(errorMessage != nil)) {
+            Button("OK") {
+                errorMessage = nil
             }
-            .task {
-                await loadMetrics()
-            }
-            .sheet(item: $selectedMetric) { metric in
-                CentralizedMetricDetailView(
-                    location: location,
-                    metric: metric,
-                    onSave: { rating, notes in
-                        Task {
-                            await saveMetric(metric: metric, rating: rating, notes: notes)
-                        }
-                    }
-                )
-            }
-            .alert("Error", isPresented: .constant(errorMessage != nil)) {
-                Button("OK") {
-                    errorMessage = nil
-                }
-            } message: {
-                Text(errorMessage ?? "")
-            }
+        } message: {
+            Text(errorMessage ?? "")
         }
     }
     
@@ -95,11 +74,6 @@ struct CentralizedMetricsView: View {
         do {
             // Get metrics by category
             metricsByCategory = try metricService.getMetricsByCategory(for: location, context: context)
-            
-            // Calculate scores
-            overallScore = try metricService.calculateOverallScore(for: location, context: context)
-            completionPercentage = try metricService.getCompletionPercentage(for: location, context: context)
-            
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
@@ -150,64 +124,60 @@ struct OverallScoreWidget: View {
     }
     
     var body: some View {
-        VStack(spacing: 16) {
-            HStack {
-                // Score Gauge
-                ReusableGaugeView(
-                    score: score,
-                    maxScore: 5.0,
-                    size: .medium,
-                    showBackground: true,
-                    animate: true
-                )
-                
-                Spacer()
-                
-                // Score Info
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text("Overall Score")
-                        .font(.headline)
-                        .fontWeight(.semibold)
+        CardContainer {
+            VStack(spacing: 16) {
+                HStack {
+                    // Score Gauge
+                    ReusableGaugeView(
+                        score: score,
+                        maxScore: 5.0,
+                        size: .medium,
+                        showBackground: true,
+                        animate: true
+                    )
                     
-                    if score > 0 {
-                        Text(String(format: "%.1f/5.0", score))
-                            .font(.title2)
-                            .fontWeight(.bold)
-                            .foregroundColor(scoreColor)
-                    } else {
-                        Text("Not rated")
-                            .font(.title2)
-                            .fontWeight(.bold)
+                    Spacer()
+                    
+                    // Score Info
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text("Overall Score")
+                            .font(.headline)
+                            .fontWeight(.semibold)
+                        
+                        if score > 0 {
+                            Text(String(format: "%.1f/5.0", score))
+                                .font(.title2)
+                                .fontWeight(.bold)
+                                .foregroundColor(scoreColor)
+                        } else {
+                            Text("Not rated")
+                                .font(.title2)
+                                .fontWeight(.bold)
+                                .foregroundColor(.secondary)
+                        }
+                        
+                        Text("\(Int(completionPercentage))% Complete")
+                            .font(.caption)
                             .foregroundColor(.secondary)
                     }
-                    
-                    Text("\(Int(completionPercentage))% Complete")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
                 }
-            }
-            
-            // Progress Bar
-            ProgressView(value: completionPercentage, total: 100) {
-                HStack {
-                    Text("Completion Progress")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                    Spacer()
-                    Text("\(Int(completionPercentage))%")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                        .foregroundColor(.secondary)
+                
+                // Progress Bar
+                ProgressView(value: completionPercentage, total: 100) {
+                    HStack {
+                        Text("Completion Progress")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                        Spacer()
+                        Text("\(Int(completionPercentage))%")
+                            .font(.caption)
+                            .fontWeight(.medium)
+                            .foregroundColor(.secondary)
+                    }
                 }
+                .progressViewStyle(LinearProgressViewStyle(tint: scoreColor))
             }
-            .progressViewStyle(LinearProgressViewStyle(tint: scoreColor))
         }
-        .padding(20)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(.ultraThinMaterial)
-                .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
-        )
     }
 }
 
@@ -215,39 +185,35 @@ struct OverallScoreWidget: View {
 struct CategorySection: View {
     let category: MetricCategory
     let metrics: [CombinedMetric]
-    let onMetricTap: (CombinedMetric) -> Void
-    
+    let onRatingChanged: (CombinedMetric, Int) -> Void
+
     private var categoryScore: Double {
         let ratedMetrics = metrics.filter { $0.isRated }
         guard !ratedMetrics.isEmpty else { return 0.0 }
-        
+
         let totalScore = ratedMetrics.reduce(0.0) { sum, metric in
             sum + Double(metric.rating)
         }
-        
+
         return totalScore / Double(ratedMetrics.count)
     }
-    
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // Category Header
-            CategoryHeader(category: category, score: categoryScore)
-            
-            // Metrics List
-            LazyVStack(spacing: 12) {
-                ForEach(metrics) { metric in
-                    MetricRowCard(metric: metric) {
-                        onMetricTap(metric)
+        CardContainer(accentColor: category.color) {
+            VStack(alignment: .leading, spacing: 14) {
+                // Category Header
+                CategoryHeader(category: category, score: categoryScore)
+
+                // Metrics List
+                LazyVStack(spacing: 10) {
+                    ForEach(metrics) { metric in
+                        MetricRowCard(metric: metric) { rating in
+                            onRatingChanged(metric, rating)
+                        }
                     }
                 }
             }
         }
-        .padding(20)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(.ultraThinMaterial)
-                .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 2)
-        )
     }
 }
 
@@ -255,26 +221,30 @@ struct CategorySection: View {
 struct CategoryHeader: View {
     let category: MetricCategory
     let score: Double
-    
+
     var body: some View {
-        HStack(spacing: 12) {
-            // Category Icon
-            Image(systemName: category.icon)
-                .font(.title2)
-                .fontWeight(.semibold)
-                .foregroundColor(category.color)
-                .frame(width: 32, height: 32)
-                .background(
-                    Circle()
-                        .fill(category.color.opacity(0.1))
+        HStack(spacing: 10) {
+            // Gradient badge matching FinancialSectionCard
+            ZStack {
+                LinearGradient(
+                    gradient: Gradient(colors: [category.color, category.color.opacity(0.72)]),
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
                 )
-            
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .frame(width: 34, height: 34)
+
+                Image(systemName: category.icon)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(.white)
+            }
+
             // Category Info
             VStack(alignment: .leading, spacing: 2) {
                 Text(category.displayName)
                     .font(.headline)
                     .fontWeight(.semibold)
-                
+
                 if score > 0 {
                     Text(String(format: "%.1f/5.0", score))
                         .font(.subheadline)
@@ -285,15 +255,15 @@ struct CategoryHeader: View {
                         .foregroundColor(.secondary)
                 }
             }
-            
+
             Spacer()
-            
-            // Category Score Gauge (Small)
+
+            // Category Score Gauge
             if score > 0 {
                 ReusableGaugeView(
                     score: score,
                     maxScore: 5.0,
-                    size: .small,
+                    size: .xsmall,
                     showBackground: false,
                     animate: false
                 )
@@ -302,75 +272,65 @@ struct CategoryHeader: View {
     }
 }
 
-/// Row card for individual metrics
+/// Row card for individual metrics with inline star rating
 struct MetricRowCard: View {
     let metric: CombinedMetric
-    let onTap: () -> Void
-    
+    let onRatingChanged: (Int) -> Void
+
     var body: some View {
-        Button(action: onTap) {
-            HStack(spacing: 12) {
-                // Rating Circle
-                ZStack {
-                    Circle()
-                        .fill(metric.isRated ? metric.category.color.opacity(0.1) : Color(.systemGray6))
-                        .frame(width: 40, height: 40)
-                    
-                    if metric.isRated {
-                        Text("\(metric.rating)")
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundColor(metric.category.color)
-                    } else {
-                        Image(systemName: "questionmark")
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundColor(.secondary)
-                    }
-                }
-                
-                // Metric Info
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack {
-                        Text(metric.title)
-                            .font(.subheadline)
+        HStack(spacing: 12) {
+            // Metric Info
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Text(metric.title)
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                        .foregroundColor(.primary)
+
+                    if metric.isRequired {
+                        Text("Required")
+                            .font(.caption)
                             .fontWeight(.medium)
-                            .foregroundColor(.primary)
-                        
-                        if metric.isRequired {
-                            Text("Required")
-                                .font(.caption)
-                                .fontWeight(.medium)
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 4)
-                                        .fill(.red)
-                                )
-                        }
-                        
-                        Spacer()
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(
+                                RoundedRectangle(cornerRadius: 4)
+                                    .fill(.red)
+                            )
                     }
-                    
-                    Text(metric.isRated ? metric.getRatingDescription() : "Tap to rate")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .lineLimit(2)
                 }
-                
-                // Arrow
-                Image(systemName: "chevron.right")
+
+                // Inline star rating
+                HStack(spacing: 6) {
+                    ForEach(1...5, id: \.self) { star in
+                        Button {
+                            withAnimation(.spring(response: 0.2, dampingFraction: 0.7)) {
+                                onRatingChanged(star)
+                            }
+                        } label: {
+                            Image(systemName: star <= metric.rating ? "star.fill" : "star")
+                                .foregroundColor(star <= metric.rating ? metric.category.color : Color(.systemGray4))
+                                .font(.system(size: 22))
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                    }
+                }
+
+                Text(metric.isRated ? metric.getRatingDescription() : "Tap a star to rate")
                     .font(.caption)
                     .foregroundColor(.secondary)
+                    .lineLimit(2)
             }
-            .padding(.vertical, 8)
-            .padding(.horizontal, 12)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color(.systemBackground))
-                    .stroke(Color(.systemGray5).opacity(0.3), lineWidth: 0.5)
-            )
+
+            Spacer()
         }
-        .buttonStyle(PlainButtonStyle())
+        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color(.secondarySystemGroupedBackground))
+        )
     }
 }
 
@@ -456,49 +416,45 @@ struct MetricInfoCard: View {
     let metric: CombinedMetric
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Image(systemName: metric.category.icon)
-                    .font(.title2)
-                    .foregroundColor(metric.category.color)
-                
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(metric.category.displayName)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+        CardContainer {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Image(systemName: metric.category.icon)
+                        .font(.title2)
+                        .foregroundColor(metric.category.color)
                     
-                    Text(metric.title)
-                        .font(.headline)
-                        .fontWeight(.semibold)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(metric.category.displayName)
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                        
+                        Text(metric.title)
+                            .font(.headline)
+                            .fontWeight(.semibold)
+                    }
+                    
+                    Spacer()
+                    
+                    if metric.isRequired {
+                        Text("Required")
+                            .font(.caption)
+                            .fontWeight(.medium)
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .fill(.red)
+                            )
+                    }
                 }
                 
-                Spacer()
-                
-                if metric.isRequired {
-                    Text("Required")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(
-                            RoundedRectangle(cornerRadius: 6)
-                                .fill(.red)
-                        )
-                }
+                Text(metric.description)
+                    .font(.body)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            
-            Text(metric.description)
-                .font(.body)
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(.ultraThinMaterial)
-                .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 2)
-        )
     }
 }
 
@@ -508,37 +464,33 @@ struct RatingSelector: View {
     let metric: CombinedMetric
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Image(systemName: "star.fill")
-                    .foregroundColor(.orange)
-                    .font(.title2)
+        CardContainer {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Image(systemName: "star.fill")
+                        .foregroundColor(.orange)
+                        .font(.title2)
+                    
+                    Text("Select Rating")
+                        .font(.headline)
+                        .fontWeight(.semibold)
+                }
                 
-                Text("Select Rating")
-                    .font(.headline)
-                    .fontWeight(.semibold)
-            }
-            
-            LazyVStack(spacing: 8) {
-                ForEach(metric.definition.minRating...metric.definition.maxRating, id: \.self) { rating in
-                    RatingOptionView(
-                        rating: rating,
-                        isSelected: rating == selectedRating,
-                        metric: metric
-                    ) {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                            selectedRating = rating
+                LazyVStack(spacing: 8) {
+                    ForEach(metric.definition.minRating...metric.definition.maxRating, id: \.self) { rating in
+                        RatingOptionView(
+                            rating: rating,
+                            isSelected: rating == selectedRating,
+                            metric: metric
+                        ) {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                                selectedRating = rating
+                            }
                         }
                     }
                 }
             }
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(.ultraThinMaterial)
-                .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 2)
-        )
     }
 }
 
@@ -598,45 +550,51 @@ struct NotesInputSection: View {
     @Binding var notes: String
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Image(systemName: "note.text")
-                    .foregroundColor(.blue)
-                    .font(.title2)
+        CardContainer {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Image(systemName: "note.text")
+                        .foregroundColor(.blue)
+                        .font(.title2)
+                    
+                    Text("Notes (Optional)")
+                        .font(.headline)
+                        .fontWeight(.semibold)
+                }
                 
-                Text("Notes (Optional)")
-                    .font(.headline)
-                    .fontWeight(.semibold)
+                TextEditor(text: $notes)
+                    .frame(minHeight: 100)
+                    .padding(12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(Color(.systemBackground))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(Color(.systemGray5), lineWidth: 0.5)
+                            )
+                    )
             }
-            
-            TextEditor(text: $notes)
-                .frame(minHeight: 100)
-                .padding(12)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(Color(.systemBackground))
-                        .stroke(Color(.systemGray4), lineWidth: 0.5)
-                )
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(.ultraThinMaterial)
-                .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 2)
-        )
     }
 }
 
 struct CentralizedMetricsView_Previews: PreviewProvider {
     static var previews: some View {
-        let context = try! ModelContainer(for: Location.self, LocationType.self, LocationMetrics.self, MetricDefinition.self, MetricInstance.self, OfficeMetrics.self, GeneralMetrics.self, Financials.self, Scorecard.self, User.self).mainContext
-        
+        if let (container, location) = makePreviewData() {
+            CentralizedMetricsView(location: location, onDataChanged: {})
+                .modelContainer(container)
+                .environmentObject(SharedModelContext.shared)
+        } else {
+            Text("Preview unavailable")
+        }
+    }
+
+    private static func makePreviewData() -> (ModelContainer, Location)? {
+        guard let container = PreviewModelContainer.make() else { return nil }
+        let context = container.mainContext
         let locationType = LocationType(type: .office)
         let location = Location(name: "Sample Office", address: "123 Main St", comment: "Test office location", locationType: locationType)
-        
         context.insert(location)
-        
-        return CentralizedMetricsView(location: location, onDataChanged: {})
-            .environmentObject(SharedModelContext.shared)
+        return (container, location)
     }
 }

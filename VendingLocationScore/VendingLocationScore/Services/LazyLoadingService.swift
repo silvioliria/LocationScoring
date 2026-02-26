@@ -54,17 +54,17 @@ final class LazyLoadingService<T: PersistentModel, R: RepositoryProtocol>: Obser
     /// This provides immediate UI updates while maintaining existing data
     /// - Parameter newItem: The new item to insert
     func insertNewItem(_ newItem: T) {
-        print("🔄 LazyLoadingService.insertNewItem() called for: \(newItem)")
+        DebugLog.log("🔄 LazyLoadingService.insertNewItem() called for: \(newItem)")
         
         // Insert the new item at the beginning (most recent first)
         items.insert(newItem, at: 0)
         
-        print("🔄 New item inserted, total count: \(items.count)")
+        DebugLog.log("🔄 New item inserted, total count: \(items.count)")
     }
 
     /// Refreshes the data by resetting pagination and loading the first page
     func refresh() async {
-        print("🔄 LazyLoadingService.refresh() called")
+        DebugLog.log("🔄 LazyLoadingService.refresh() called")
         currentPage = 0
         hasMoreItems = true
         errorMessage = nil
@@ -72,21 +72,21 @@ final class LazyLoadingService<T: PersistentModel, R: RepositoryProtocol>: Obser
         // Clear items to ensure fresh data from database
         items = []
         
-        print("🔄 About to call loadNextPage()")
+        DebugLog.log("🔄 About to call loadNextPage()")
         await loadNextPage()
-        print("🔄 loadNextPage() completed, items count: \(items.count)")
+        DebugLog.log("🔄 loadNextPage() completed, items count: \(items.count)")
     }
     
     /// Loads the next page of data if available and not currently loading
     func loadNextPage() async {
         guard !isLoading && hasMoreItems else { return }
         
-        print("🔄 loadNextPage: Starting fetch for page \(currentPage)")
+        DebugLog.log("🔄 loadNextPage: Starting fetch for page \(currentPage)")
         isLoading = true
         errorMessage = nil
         
         do {
-                    print("🔄 loadNextPage: Calling repository.fetch with page: \(currentPage), pageSize: \(config.pageSize)")
+                    DebugLog.log("🔄 loadNextPage: Calling repository.fetch with page: \(currentPage), pageSize: \(config.pageSize)")
         let result = try await repository.fetch(
             page: currentPage,
             pageSize: config.pageSize,
@@ -94,7 +94,7 @@ final class LazyLoadingService<T: PersistentModel, R: RepositoryProtocol>: Obser
             sortBy: currentSortBy
         )
             
-            print("🔄 loadNextPage: Repository returned \(result.items.count) items, totalCount: \(result.totalCount)")
+            DebugLog.log("🔄 loadNextPage: Repository returned \(result.items.count) items, totalCount: \(result.totalCount)")
             
             if currentPage == 0 {
                 // This is a refresh, replace all items
@@ -109,7 +109,7 @@ final class LazyLoadingService<T: PersistentModel, R: RepositoryProtocol>: Obser
             isLoading = false
             
         } catch {
-            print("🔄 loadNextPage: Error occurred: \(error)")
+            DebugLog.log("🔄 loadNextPage: Error occurred: \(error)")
             errorMessage = error.localizedDescription
             isLoading = false
         }
@@ -208,18 +208,16 @@ final class MemoryMonitor: ObservableObject {
     @Published var memoryUsage: Double = 0.0
     @Published var shouldOptimizeMemory = false
     
-    private var timer: Timer?
+    private nonisolated(unsafe) var timer: Timer?
     private let memoryThreshold: Double = 0.8 // 80% of available memory
-    private var isMonitoring = false
+    private nonisolated(unsafe) var isMonitoring = false
     
     init() {
         startMonitoring()
     }
     
     deinit {
-        Task { @MainActor in
-            stopMonitoring()
-        }
+        stopMonitoring()
     }
     
     /// Starts memory monitoring
@@ -235,7 +233,7 @@ final class MemoryMonitor: ObservableObject {
     }
     
     /// Stops memory monitoring
-    func stopMonitoring() {
+    nonisolated func stopMonitoring() {
         isMonitoring = false
         timer?.invalidate()
         timer = nil

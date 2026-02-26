@@ -57,15 +57,17 @@ struct ModuleOverviewCard: View {
         case .hospital: return .red
         case .school: return .green
         case .residential: return .purple
+        case .industrial: return .gray
         }
     }
-    
+
     private var moduleIcon: String {
         switch location.locationType.type {
         case .office: return "building.2"
         case .hospital: return "cross.case"
         case .school: return "graduationcap"
         case .residential: return "house"
+        case .industrial: return "gearshape.2"
         }
     }
     
@@ -128,6 +130,9 @@ struct ModuleOverviewCard: View {
             ]
             let ratedMetrics = ratings.filter { $0 > 0 }
             return ratedMetrics.isEmpty ? 0.0 : Double(ratedMetrics.reduce(0, +)) / Double(ratedMetrics.count)
+
+        case .industrial:
+            return location.industrialMetrics?.calculateOverallScore() ?? 0.0
         }
     }
 }

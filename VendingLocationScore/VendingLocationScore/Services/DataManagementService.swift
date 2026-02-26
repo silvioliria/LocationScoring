@@ -83,7 +83,7 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
             throw NSError(domain: "DataServiceError", code: 1, userInfo: [NSLocalizedDescriptionKey: "ModelContext not set"])
         }
         
-        print("🔍 Creating location with name: '\(name)', address: '\(address)', type: \(locationType)")
+        DebugLog.log("🔍 Creating location with name: '\(name)', address: '\(address)', type: \(locationType)")
         
         // Use LocationManager to create the location
         let location = LocationManager.shared.createLocation(name: name, address: address, type: locationType, comment: comment ?? "")
@@ -97,13 +97,13 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
         
         // Log warnings if any
         if validation.hasWarnings {
-            print("⚠️ Location validation warnings: \(validation.warnings.joined(separator: "; "))")
+            DebugLog.log("⚠️ Location validation warnings: \(validation.warnings.joined(separator: "; "))")
         }
         
         do {
             context.insert(location)
             try context.save()
-            print("🔍 Location created successfully: \(location.name)")
+            DebugLog.log("🔍 Location created successfully: \(location.name)")
             return location
         } catch {
             await MainActor.run {
@@ -115,24 +115,24 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
     
     func fetchLocations() async throws -> [Location] {
         guard let context = context else {
-            print("🔍 ERROR: ModelContext not set in DataManagementService")
+            DebugLog.log("🔍 ERROR: ModelContext not set in DataManagementService")
             throw NSError(domain: "DataServiceError", code: 1, userInfo: [NSLocalizedDescriptionKey: "ModelContext not set"])
         }
         
-        print("🔍 ModelContext is set, attempting to fetch locations...")
+        DebugLog.log("🔍 ModelContext is set, attempting to fetch locations...")
         
         do {
             let descriptor = FetchDescriptor<Location>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
-            print("🔍 FetchDescriptor created, about to call context.fetch...")
+            DebugLog.log("🔍 FetchDescriptor created, about to call context.fetch...")
             let locations = try context.fetch(descriptor)
-            print("🔍 Successfully fetched \(locations.count) locations from SwiftData")
+            DebugLog.log("🔍 Successfully fetched \(locations.count) locations from SwiftData")
             return locations
         } catch {
-            print("🔍 ERROR in fetchLocations: \(error)")
-            print("🔍 Error type: \(type(of: error))")
+            DebugLog.log("🔍 ERROR in fetchLocations: \(error)")
+            DebugLog.log("🔍 Error type: \(type(of: error))")
             if let nsError = error as NSError? {
-                print("🔍 NSError domain: \(nsError.domain), code: \(nsError.code)")
-                print("🔍 NSError userInfo: \(nsError.userInfo)")
+                DebugLog.log("🔍 NSError domain: \(nsError.domain), code: \(nsError.code)")
+                DebugLog.log("🔍 NSError userInfo: \(nsError.userInfo)")
             }
             await MainActor.run {
                 self.error = "Failed to fetch locations: \(error.localizedDescription)"
@@ -155,7 +155,7 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
         
         // Log warnings if any
         if validation.hasWarnings {
-            print("⚠️ Location validation warnings: \(validation.warnings.joined(separator: "; "))")
+            DebugLog.log("⚠️ Location validation warnings: \(validation.warnings.joined(separator: "; "))")
         }
         
         do {
@@ -164,7 +164,7 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
             // Invalidate score cache when location is updated
             location.metricsDidChange()
             
-            print("🔍 Location updated successfully: \(location.name)")
+            DebugLog.log("🔍 Location updated successfully: \(location.name)")
         } catch {
             await MainActor.run {
                 self.error = "Failed to update location: \(error.localizedDescription)"
@@ -181,7 +181,7 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
         do {
             context.delete(location)
             try context.save()
-            print("🔍 Location deleted successfully: \(location.name)")
+            DebugLog.log("🔍 Location deleted successfully: \(location.name)")
         } catch {
             await MainActor.run {
                 self.error = "Failed to delete location: \(error.localizedDescription)"
@@ -189,7 +189,134 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
             throw error
         }
     }
-    
+
+    /// Duplicates a location with a new ID and timestamps. Copies general metrics, financials, scorecard, and type-specific metrics.
+    func duplicateLocation(_ location: Location) async throws -> Location {
+        guard let context = context else {
+            throw NSError(domain: "DataServiceError", code: 1, userInfo: [NSLocalizedDescriptionKey: "ModelContext not set"])
+        }
+        let copyName = location.name.hasPrefix("Copy of ") ? location.name : "Copy of \(location.name)"
+        let newType = LocationType(type: location.locationType.type)
+        let newLocation = Location(name: copyName, address: location.address, comment: location.comment, locationType: newType)
+        if let oldGeneral = location.generalMetrics {
+            let newGeneral = GeneralMetrics(
+                footTrafficDaily: oldGeneral.footTrafficDaily,
+                targetDemographicFit: oldGeneral.targetDemographicFit,
+                nearbyCompetition: oldGeneral.nearbyCompetition,
+                hostCommissionPct: oldGeneral.hostCommissionPct,
+                footTrafficRating: oldGeneral.footTrafficRating,
+                targetDemographicRating: oldGeneral.targetDemographicRating,
+                hostCommissionRating: oldGeneral.hostCommissionRating,
+                competitionRating: oldGeneral.competitionRating,
+                visibilityRating: oldGeneral.visibilityRating,
+                securityRating: oldGeneral.securityRating,
+                parkingTransitRating: oldGeneral.parkingTransitRating,
+                amenitiesRating: oldGeneral.amenitiesRating,
+                footTrafficNotes: oldGeneral.footTrafficNotes,
+                targetDemographicNotes: oldGeneral.targetDemographicNotes,
+                competitionNotes: oldGeneral.competitionNotes,
+                hostCommissionNotes: oldGeneral.hostCommissionNotes,
+                visibilityNotes: oldGeneral.visibilityNotes,
+                securityNotes: oldGeneral.securityNotes,
+                parkingTransitNotes: oldGeneral.parkingTransitNotes,
+                amenitiesNotes: oldGeneral.amenitiesNotes,
+                hasCellularSignal: oldGeneral.hasCellularSignal,
+                hasWifiAccess: oldGeneral.hasWifiAccess,
+                hasEthernetAccess: oldGeneral.hasEthernetAccess,
+                has110VOutlet: oldGeneral.has110VOutlet,
+                hasLoadingDock: oldGeneral.hasLoadingDock
+            )
+            newLocation.generalMetrics = newGeneral
+        }
+        if let oldFinancials = location.financials {
+            let newFinancials = Financials()
+            newFinancials.footTrafficDaily = oldFinancials.footTrafficDaily
+            newFinancials.capturePct = oldFinancials.capturePct
+            newFinancials.days = oldFinancials.days
+            newFinancials.avgTicket = oldFinancials.avgTicket
+            newFinancials.cogs = oldFinancials.cogs
+            newFinancials.variableCosts = oldFinancials.variableCosts
+            newFinancials.routeVisitCost = oldFinancials.routeVisitCost
+            newFinancials.routeVisits = oldFinancials.routeVisits
+            newFinancials.commissionPct = oldFinancials.commissionPct
+            newFinancials.capex = oldFinancials.capex
+            newLocation.financials = newFinancials
+        }
+        if let oldScorecard = location.scorecard {
+            let newScorecard = Scorecard()
+            newScorecard.overallScore = oldScorecard.overallScore
+            newScorecard.generalScore = oldScorecard.generalScore
+            newScorecard.typeSpecificScore = oldScorecard.typeSpecificScore
+            newScorecard.financialScore = oldScorecard.financialScore
+            newScorecard.generalMetricsScore = oldScorecard.generalMetricsScore
+            newScorecard.officeMetricsScore = oldScorecard.officeMetricsScore
+            newScorecard.hospitalMetricsScore = oldScorecard.hospitalMetricsScore
+            newScorecard.schoolMetricsScore = oldScorecard.schoolMetricsScore
+            newScorecard.residentialMetricsScore = oldScorecard.residentialMetricsScore
+            newScorecard.overallNotes = oldScorecard.overallNotes
+            newScorecard.generalNotes = oldScorecard.generalNotes
+            newScorecard.typeSpecificNotes = oldScorecard.typeSpecificNotes
+            newScorecard.financialNotes = oldScorecard.financialNotes
+            newLocation.scorecard = newScorecard
+        }
+        switch location.locationType.type {
+        case .office:
+            if let old = location.officeMetrics {
+                newLocation.officeMetrics = OfficeMetrics(locationType: location.locationType.type)
+                copyOfficeMetrics(from: old, to: newLocation.officeMetrics!)
+            }
+        case .hospital:
+            if location.hospitalMetrics != nil {
+                newLocation.hospitalMetrics = HospitalMetrics(locationType: location.locationType.type)
+            }
+        case .school:
+            if location.schoolMetrics != nil {
+                newLocation.schoolMetrics = SchoolMetrics(locationType: location.locationType.type)
+            }
+        case .residential:
+            if location.residentialMetrics != nil {
+                newLocation.residentialMetrics = ResidentialMetrics(locationType: location.locationType.type)
+            }
+        case .industrial:
+            if let old = location.industrialMetrics {
+                newLocation.industrialMetrics = IndustrialMetrics(locationType: location.locationType.type)
+                copyIndustrialMetrics(from: old, to: newLocation.industrialMetrics!)
+            }
+        }
+        context.insert(newLocation)
+        try context.save()
+        DebugLog.log("🔍 Location duplicated: \(newLocation.name)")
+        return newLocation
+    }
+
+    private func copyIndustrialMetrics(from source: IndustrialMetrics, to dest: IndustrialMetrics) {
+        dest.shiftWorkerAccessRating = source.shiftWorkerAccessRating
+        dest.shiftWorkerAccessNotes = source.shiftWorkerAccessNotes
+        dest.warehouseSizeRating = source.warehouseSizeRating
+        dest.warehouseSizeNotes = source.warehouseSizeNotes
+        dest.employeeCountRating = source.employeeCountRating
+        dest.employeeCountNotes = source.employeeCountNotes
+        dest.breakRoomAccessRating = source.breakRoomAccessRating
+        dest.breakRoomAccessNotes = source.breakRoomAccessNotes
+        dest.safetyRestrictionsRating = source.safetyRestrictionsRating
+        dest.safetyRestrictionsNotes = source.safetyRestrictionsNotes
+    }
+
+    private func copyOfficeMetrics(from source: OfficeMetrics, to dest: OfficeMetrics) {
+        dest.commonAreasRating = source.commonAreasRating
+        dest.commonAreasNotes = source.commonAreasNotes
+        dest.hoursAccessRating = source.hoursAccessRating
+        dest.hoursAccessNotes = source.hoursAccessNotes
+        dest.tenantAmenitiesRating = source.tenantAmenitiesRating
+        dest.tenantAmenitiesNotes = source.tenantAmenitiesNotes
+        dest.proximityHubTransitRating = source.proximityHubTransitRating
+        dest.proximityHubTransitNotes = source.proximityHubTransitNotes
+        dest.brandingRestrictionsRating = source.brandingRestrictionsRating
+        dest.brandingRestrictionsNotes = source.brandingRestrictionsNotes
+        dest.layoutTypeRating = source.layoutTypeRating
+        dest.layoutTypeNotes = source.layoutTypeNotes
+    }
+
     // MARK: - User Operations
     
     func saveUser(_ user: User) async throws {
@@ -202,13 +329,13 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
         
         // Log warnings if any
         if validation.hasWarnings {
-            print("⚠️ User validation warnings: \(validation.warnings.joined(separator: "; "))")
+            DebugLog.log("⚠️ User validation warnings: \(validation.warnings.joined(separator: "; "))")
         }
         
         do {
             let data = try JSONEncoder().encode(user)
             userDefaults.set(data, forKey: userKey)
-            print("🔍 User saved successfully: \(user.name)")
+            DebugLog.log("🔍 User saved successfully: \(user.name)")
         } catch {
             await MainActor.run {
                 self.error = "Failed to save user: \(error.localizedDescription)"
@@ -223,7 +350,7 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
         }
         do {
             let user = try JSONDecoder().decode(User.self, from: data)
-            print("🔍 User fetched successfully: \(user.name)")
+            DebugLog.log("🔍 User fetched successfully: \(user.name)")
             return user
         } catch {
             await MainActor.run {
@@ -235,7 +362,7 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
     
     func clearUser() async throws {
         userDefaults.removeObject(forKey: userKey)
-        print("🔍 User cleared successfully")
+        DebugLog.log("🔍 User cleared successfully")
     }
     
     // MARK: - Metrics Operations
@@ -247,11 +374,11 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
         
         // Since GeneralMetrics doesn't conform to MetricBase, we'll handle this differently
         // For now, just save the context without validation
-        print("🔍 Saving metrics (type: \(type(of: metrics)))")
+        DebugLog.log("🔍 Saving metrics (type: \(type(of: metrics)))")
         
         do {
             try context.save()
-            print("🔍 Metrics saved successfully")
+            DebugLog.log("🔍 Metrics saved successfully")
         } catch {
             await MainActor.run {
                 self.error = "Failed to save metrics: \(error.localizedDescription)"
@@ -263,7 +390,7 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
     func fetchMetrics(for location: Location) async throws -> Any {
         // This is a simplified implementation - you might want to expand this
         // based on your specific metrics structure
-        print("🔍 Fetching metrics for location: \(location.name)")
+        DebugLog.log("🔍 Fetching metrics for location: \(location.name)")
         
         // For now, return the general metrics if they exist
         if let generalMetrics = location.generalMetrics {
@@ -278,7 +405,7 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
     
     func syncData() async throws {
         // Local storage doesn't need syncing
-        print("🔍 Local data sync completed (no-op)")
+        DebugLog.log("🔍 Local data sync completed (no-op)")
     }
     
     func isDataSynced() async -> Bool {

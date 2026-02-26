@@ -173,23 +173,23 @@ struct DestructiveButton: View {
 #Preview {
     VStack(spacing: 20) {
         PrimaryButton("Create Location", icon: "plus.circle.fill") {
-            print("Primary button tapped")
+            DebugLog.log("Primary button tapped")
         }
         
         SecondaryButton("Cancel", icon: "xmark.circle") {
-            print("Secondary button tapped")
+            DebugLog.log("Secondary button tapped")
         }
         
         DestructiveButton("Delete", icon: "trash") {
-            print("Destructive button tapped")
+            DebugLog.log("Destructive button tapped")
         }
         
         Button("Custom Style") {
-            print("Custom style button tapped")
+            DebugLog.log("Custom style button tapped")
         }
         .buttonStyle(PrimaryButtonStyle(cornerRadius: 20, padding: 20))
         
-        Button(action: { print("Icon button tapped") }) {
+        Button(action: { DebugLog.log("Icon button tapped") }) {
             Image(systemName: "gear")
         }
         .buttonStyle(IconButtonStyle(foregroundColor: .orange, size: 32))

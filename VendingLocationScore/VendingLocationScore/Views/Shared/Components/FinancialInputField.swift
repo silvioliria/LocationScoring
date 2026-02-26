@@ -6,16 +6,16 @@ struct FinancialInputField: View {
     let value: Binding<Double>
     let format: FinancialInputFormat
     let notes: String?
-    
-    @State private var isEditing = false
-    
+
+    @FocusState private var isFocused: Bool
+
     enum FinancialInputFormat {
         case currency
         case percentage
         case number
         case integer
     }
-    
+
     init(
         title: String,
         placeholder: String,
@@ -29,65 +29,69 @@ struct FinancialInputField: View {
         self.format = format
         self.notes = notes
     }
-    
+
+    private var percentageValue: Binding<Double> {
+        Binding(
+            get: { format == .percentage ? value.wrappedValue * 100.0 : value.wrappedValue },
+            set: { newValue in
+                value.wrappedValue = format == .percentage ? newValue / 100.0 : newValue
+            }
+        )
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // Title
+        VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.subheadline)
-                .fontWeight(.medium)
-                .foregroundColor(.primary)
-            
-            // Input Field
-            HStack {
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundColor(.secondary)
+                .textCase(.uppercase)
+                .tracking(0.3)
+
+            HStack(spacing: 3) {
                 if format == .currency {
                     Text("$")
-                        .foregroundColor(.secondary)
-                        .font(.body)
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .foregroundColor(isFocused ? .accentColor : Color(.tertiaryLabel))
                 }
-                
-                TextField(placeholder, value: value, format: inputFormat)
+
+                TextField(placeholder, value: percentageValue, format: inputFormat)
                     .keyboardType(keyboardType)
-                    .textFieldStyle(PlainTextFieldStyle())
-                    .font(.body)
+                    .textFieldStyle(.plain)
+                    .font(.title3)
+                    .fontWeight(.semibold)
                     .foregroundColor(.primary)
-                    .padding(.vertical, 12)
-                    .padding(.horizontal, 16)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(Color(.systemGray6))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .stroke(
-                                        isEditing ? Color.blue : Color(.systemGray4),
-                                        lineWidth: isEditing ? 2 : 1
-                                    )
-                            )
-                    )
-                    .onTapGesture {
-                        isEditing = true
-                    }
-                    .onChange(of: value.wrappedValue) {
-                        isEditing = true
-                    }
-                
+                    .focused($isFocused)
+
                 if format == .percentage {
                     Text("%")
-                        .foregroundColor(.secondary)
-                        .font(.body)
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .foregroundColor(isFocused ? .accentColor : Color(.tertiaryLabel))
                 }
             }
-            
-            // Notes
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color(.systemGray6))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .stroke(isFocused ? Color.accentColor : Color.clear, lineWidth: 1.5)
+            )
+            .animation(.easeInOut(duration: 0.18), value: isFocused)
+
             if let notes = notes, !notes.isEmpty {
                 Text(notes)
-                    .font(.caption)
+                    .font(.caption2)
                     .foregroundColor(.secondary)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, 2)
             }
         }
     }
-    
+
     private var inputFormat: FloatingPointFormatStyle<Double> {
         switch format {
         case .currency:
@@ -100,12 +104,10 @@ struct FinancialInputField: View {
             return .number.precision(.fractionLength(0))
         }
     }
-    
+
     private var keyboardType: UIKeyboardType {
         switch format {
-        case .currency, .number:
-            return .decimalPad
-        case .percentage:
+        case .currency, .number, .percentage:
             return .decimalPad
         case .integer:
             return .numberPad
@@ -119,9 +121,9 @@ struct FinancialIntegerInputField: View {
     let placeholder: String
     let value: Binding<Int>
     let notes: String?
-    
-    @State private var isEditing = false
-    
+
+    @FocusState private var isFocused: Bool
+
     init(
         title: String,
         placeholder: String,
@@ -133,92 +135,72 @@ struct FinancialIntegerInputField: View {
         self.value = value
         self.notes = notes
     }
-    
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // Title
+        VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.subheadline)
-                .fontWeight(.medium)
-                .foregroundColor(.primary)
-            
-            // Input Field
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundColor(.secondary)
+                .textCase(.uppercase)
+                .tracking(0.3)
+
             TextField(placeholder, value: value, format: .number)
                 .keyboardType(.numberPad)
-                .textFieldStyle(PlainTextFieldStyle())
-                .font(.body)
+                .textFieldStyle(.plain)
+                .font(.title3)
+                .fontWeight(.semibold)
                 .foregroundColor(.primary)
-                .padding(.vertical, 12)
-                .padding(.horizontal, 16)
+                .focused($isFocused)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
                 .background(
-                    RoundedRectangle(cornerRadius: 10)
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(Color(.systemGray6))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(
-                                    isEditing ? Color.blue : Color(.systemGray4),
-                                    lineWidth: isEditing ? 2 : 1
-                                )
-                        )
                 )
-                .onTapGesture {
-                    isEditing = true
-                }
-                .onChange(of: value.wrappedValue) {
-                    isEditing = true
-                }
-            
-            // Notes
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(isFocused ? Color.accentColor : Color.clear, lineWidth: 1.5)
+                )
+                .animation(.easeInOut(duration: 0.18), value: isFocused)
+
             if let notes = notes, !notes.isEmpty {
                 Text(notes)
-                    .font(.caption)
+                    .font(.caption2)
                     .foregroundColor(.secondary)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, 2)
             }
         }
     }
 }
 
 // MARK: - Preview
-struct FinancialInputField_Previews: PreviewProvider {
-    @State private static var currencyValue: Double = 2.50
-    @State private static var percentageValue: Double = 0.15
-    @State private static var numberValue: Double = 100.0
-    @State private static var integerValue: Int = 30
-    
-    static var previews: some View {
-        VStack(spacing: 20) {
-            FinancialInputField(
-                title: "Average Ticket",
-                placeholder: "2.50",
-                value: $currencyValue,
-                format: .currency,
-                notes: "Expected revenue per transaction"
-            )
-            
-            FinancialInputField(
-                title: "Commission Rate",
-                placeholder: "0.15",
-                value: $percentageValue,
-                format: .percentage,
-                notes: "Host commission percentage"
-            )
-            
-            FinancialInputField(
-                title: "Daily Foot Traffic",
-                placeholder: "100",
-                value: $numberValue,
-                format: .number
-            )
-            
-            FinancialIntegerInputField(
-                title: "Days per Month",
-                placeholder: "30",
-                value: $integerValue,
-                notes: "Operating days per month"
-            )
-        }
-        .padding()
-        .background(Color(.systemGroupedBackground))
+#if DEBUG
+#Preview("FinancialInputField") {
+    @Previewable @State var currencyValue: Double = 2.50
+    @Previewable @State var percentageValue: Double = 0.15
+    @Previewable @State var integerValue: Int = 30
+
+    VStack(spacing: 16) {
+        FinancialInputField(
+            title: "Average Ticket",
+            placeholder: "2.50",
+            value: $currencyValue,
+            format: .currency
+        )
+        FinancialInputField(
+            title: "Commission Rate",
+            placeholder: "15.00",
+            value: $percentageValue,
+            format: .percentage
+        )
+        FinancialIntegerInputField(
+            title: "Days per Month",
+            placeholder: "30",
+            value: $integerValue
+        )
     }
+    .padding()
+    .background(Color(.systemBackground))
 }
+#endif

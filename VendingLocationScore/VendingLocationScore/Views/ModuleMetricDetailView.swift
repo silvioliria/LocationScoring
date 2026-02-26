@@ -132,6 +132,8 @@ struct ModuleMetricDetailView: View {
             return hospitalMetric.title
         case let schoolMetric as SchoolMetricType:
             return schoolMetric.title
+        case let industrialMetric as IndustrialMetricType:
+            return industrialMetric.title
         default:
             return "Metric"
         }
@@ -164,12 +166,18 @@ struct ModuleMetricDetailView: View {
                 selectedRating = metric.rating
                 notes = metric.notes
             }
+        case let industrialMetric as IndustrialMetricType:
+            if let industrialMetrics = location.getIndustrialMetrics() {
+                let metric = industrialMetrics.getMetric(metricType: industrialMetric)
+                selectedRating = metric.rating
+                notes = metric.notes
+            }
         default:
             selectedRating = 1
             notes = ""
         }
     }
-    
+
     private func saveMetric() async {
         isSaving = true
         
@@ -252,6 +260,10 @@ struct ModuleMetricDetailView: View {
             if let residentialMetrics = location.getResidentialMetrics() {
                 residentialMetrics.updateMetric(metricType: residentialMetric, rating: rating, notes: notes)
             }
+        case let industrialMetric as IndustrialMetricType:
+            if let industrialMetrics = location.getIndustrialMetrics() {
+                industrialMetrics.updateMetric(metricType: industrialMetric, rating: rating, notes: notes)
+            }
         default:
             break
         }
@@ -268,28 +280,23 @@ struct ModuleDescriptionCard: View {
     let metricType: any ModuleMetricType
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Image(systemName: "info.circle.fill")
-                    .foregroundColor(.blue)
-                    .font(.title2)
-                Text("About this metric")
-                    .font(.headline)
-                    .fontWeight(.semibold)
+        CardContainer {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Image(systemName: "info.circle.fill")
+                        .foregroundColor(.blue)
+                        .font(.title2)
+                    Text("About this metric")
+                        .font(.headline)
+                        .fontWeight(.semibold)
+                }
+                
+                Text(getMetricDescription())
+                    .font(.body)
+                    .foregroundColor(.secondary)
+                    .lineSpacing(4)
             }
-            
-            Text(getMetricDescription())
-                .font(.body)
-                .foregroundColor(.secondary)
-                .lineSpacing(4)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(.ultraThinMaterial)
-                .shadow(color: .black.opacity(0.08), radius: 8, x: 0, y: 4)
-        )
     }
     
     private func getMetricDescription() -> String {
@@ -302,6 +309,8 @@ struct ModuleDescriptionCard: View {
             return hospitalMetric.description
         case let schoolMetric as SchoolMetricType:
             return schoolMetric.description
+        case let industrialMetric as IndustrialMetricType:
+            return industrialMetric.description
         default:
             return "This metric helps evaluate the location's suitability for vending operations."
         }
@@ -313,37 +322,32 @@ struct ModuleStarSelectorView: View {
     let metricType: any ModuleMetricType
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Image(systemName: "slider.horizontal.3")
-                    .foregroundColor(.orange)
-                    .font(.title2)
-                Text("Select Rating")
-                    .font(.headline)
-                    .fontWeight(.semibold)
-            }
-            
-            LazyVStack(spacing: 12) {
-                ForEach(1...5, id: \.self) { star in
-                    ModuleStarOptionView(
-                        star: star,
-                        isSelected: star == selectedRating,
-                        metricType: metricType
-                    ) {
-                        withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
-                            selectedRating = star
+        CardContainer {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Image(systemName: "slider.horizontal.3")
+                        .foregroundColor(.orange)
+                        .font(.title2)
+                    Text("Select Rating")
+                        .font(.headline)
+                        .fontWeight(.semibold)
+                }
+                
+                LazyVStack(spacing: 12) {
+                    ForEach(1...5, id: \.self) { star in
+                        ModuleStarOptionView(
+                            star: star,
+                            isSelected: star == selectedRating,
+                            metricType: metricType
+                        ) {
+                            withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
+                                selectedRating = star
+                            }
                         }
                     }
                 }
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(.ultraThinMaterial)
-                .shadow(color: .black.opacity(0.08), radius: 8, x: 0, y: 4)
-        )
     }
 }
 
@@ -387,11 +391,14 @@ struct ModuleStarOptionView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .background(
-                RoundedRectangle(cornerRadius: 16)
+                RoundedRectangle(cornerRadius: 12)
                     .fill(isSelected ? Color.blue.opacity(0.1) : Color.clear)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 16)
-                            .stroke(isSelected ? Color.blue.opacity(0.3) : Color.gray.opacity(0.2), lineWidth: isSelected ? 2 : 1)
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(
+                                isSelected ? Color.blue.opacity(0.3) : Color.secondary.opacity(0.3),
+                                lineWidth: isSelected ? 1.0 : 0.5
+                            )
                     )
             )
         }
@@ -408,6 +415,8 @@ struct ModuleStarOptionView: View {
             return hospitalMetric.starDescription(for: star)
         case let schoolMetric as SchoolMetricType:
             return schoolMetric.starDescription(for: star)
+        case let industrialMetric as IndustrialMetricType:
+            return industrialMetric.starDescription(for: star)
         default:
             // Return just star number for unknown metric types
             return "\(star) stars"
@@ -419,20 +428,25 @@ struct ModuleStarOptionView: View {
 
 struct ModuleMetricDetailView_Previews: PreviewProvider {
     static var previews: some View {
-        let context = try! ModelContainer(for: Location.self, LocationType.self, OfficeMetrics.self, GeneralMetrics.self, Financials.self, Scorecard.self, User.self, MetricDefinition.self, MetricInstance.self, LocationMetrics.self).mainContext
-        
+        if let (container, location) = makePreviewData() {
+            ModuleMetricDetailView(location: location, metricType: OfficeMetricType.commonAreas, onDataChanged: {})
+                .modelContainer(container)
+                .environmentObject(SharedModelContext.shared)
+        } else {
+            Text("Preview unavailable")
+        }
+    }
+
+    private static func makePreviewData() -> (ModelContainer, Location)? {
+        guard let container = PreviewModelContainer.make() else { return nil }
+        let context = container.mainContext
         let locationType = LocationType(type: .office)
         let location = Location(name: "Sample Office", address: "123 Main St", comment: "Test office location", locationType: locationType)
-        
-        // Set up the location
         location.generalMetrics = GeneralMetrics()
         location.financials = Financials()
         location.scorecard = Scorecard()
-        
-        // Insert into context
         context.insert(location)
-        
-        return ModuleMetricDetailView(location: location, metricType: OfficeMetricType.commonAreas, onDataChanged: {})
-            .environmentObject(SharedModelContext.shared)
+        return (container, location)
     }
 }
+

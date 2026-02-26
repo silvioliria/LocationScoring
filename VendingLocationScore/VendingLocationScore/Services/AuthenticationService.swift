@@ -162,12 +162,16 @@ class AuthenticationService: ObservableObject {
 	private func fetchLocalUser() async {
 		do {
 			let user = try await dataService.fetchUser()
-			if let user = user {
-				currentUser = user
-				isAuthenticated = true
+			await MainActor.run {
+				if let user = user {
+					currentUser = user
+					isAuthenticated = true
+				}
 			}
 		} catch {
-			errorMessage = "Failed to fetch local user: \(error.localizedDescription)"
+			await MainActor.run {
+				errorMessage = "Failed to fetch local user: \(error.localizedDescription)"
+			}
 		}
 	}
 	

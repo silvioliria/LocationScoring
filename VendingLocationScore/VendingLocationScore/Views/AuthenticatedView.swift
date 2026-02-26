@@ -7,7 +7,7 @@ struct AuthenticatedView: View {
 	@Environment(\.modelContext) private var modelContext
 	
 	var body: some View {
-		LocationListView()
+		MainTabView(authService: authService)
 			.onAppear {
 				sharedContext.setContext(modelContext)
 			}

@@ -4,117 +4,123 @@ import SwiftData
 struct UserProfileView: View {
     @ObservedObject var authService: AuthenticationService
     @Environment(\.dismiss) private var dismiss
+    @State private var showSignOutConfirm = false
     
     var body: some View {
-        NavigationView {
-            VStack(spacing: 30) {
-                // Profile Header
-                VStack(spacing: 20) {
-                    // Profile Image
-                    if let profileImageURL = authService.currentUser?.profileImageURL,
-                       let url = URL(string: profileImageURL) {
-                        AsyncImage(url: url) { image in
-                            image
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
-                        } placeholder: {
-                            Image(systemName: "person.circle.fill")
-                                .foregroundColor(.gray)
-                        }
-                        .frame(width: 100, height: 100)
-                        .clipShape(Circle())
-                        .overlay(Circle().stroke(Color.blue, lineWidth: 3))
-                    } else {
-                        Image(systemName: "person.circle.fill")
-                            .font(.system(size: 100))
-                            .foregroundColor(.blue)
-                    }
-                    
-                    // User Name
-                    Text(authService.currentUser?.name ?? "Unknown User")
-                        .font(.title)
-                        .fontWeight(.bold)
-                        .foregroundColor(.primary)
-                    
-                    // User Email
-                    Text(authService.currentUser?.email ?? "")
-                        .font(.body)
-                        .foregroundColor(.secondary)
-                }
-                .padding(.top, 20)
-                
-                // User Details
-                VStack(spacing: 20) {
-                    DetailRow(title: "Name", value: authService.currentUser?.name ?? "N/A")
-                    DetailRow(title: "Email", value: authService.currentUser?.email ?? "N/A")
-                    DetailRow(title: "Phone", value: authService.currentUser?.phone ?? "Not provided")
-                    DetailRow(title: "Member Since", value: formatDate(authService.currentUser?.createdAt))
-                    DetailRow(title: "Last Login", value: formatDate(authService.currentUser?.lastLoginDate))
-                }
-                .padding(.horizontal, 20)
-                
-                Spacer()
-                
-                // Sign Out Button
-                Button(action: {
-                    authService.signOut()
-                    dismiss()
-                }) {
+        NavigationStack {
+            Form {
+                // Profile Header Section
+                Section {
                     HStack {
-                        Image(systemName: "rectangle.portrait.and.arrow.right")
-                        Text("Sign Out")
+                        Spacer()
+                        VStack(spacing: 12) {
+                            if let urlString = authService.currentUser?.profileImageURL,
+                               let url = URL(string: urlString) {
+                                AsyncImage(url: url) { phase in
+                                    switch phase {
+                                    case .empty:
+                                        ProgressView()
+                                            .frame(width: 100, height: 100)
+                                    case .success(let image):
+                                        image
+                                            .resizable()
+                                            .scaledToFill()
+                                            .frame(width: 100, height: 100)
+                                            .clipShape(Circle())
+                                            .overlay(Circle().stroke(.blue, lineWidth: 3))
+                                            .transition(.opacity.combined(with: .scale))
+                                    case .failure:
+                                        Image(systemName: "person.crop.circle.fill")
+                                            .resizable()
+                                            .scaledToFit()
+                                            .foregroundStyle(.gray)
+                                            .frame(width: 100, height: 100)
+                                    @unknown default:
+                                        EmptyView()
+                                    }
+                                }
+                                .accessibilityLabel("Profile picture")
+                            } else {
+                                Image(systemName: "person.crop.circle.fill")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .foregroundStyle(.blue)
+                                    .frame(width: 100, height: 100)
+                                    .accessibilityLabel("Default profile picture")
+                            }
+                            
+                            Text(authService.currentUser?.name ?? String(localized: "Unknown User"))
+                                .font(.title)
+                                .fontWeight(.bold)
+                                .multilineTextAlignment(.center)
+                            
+                            if let email = authService.currentUser?.email, !email.isEmpty {
+                                Text(email)
+                                    .font(.body)
+                                    .foregroundStyle(.secondary)
+                                    .textSelection(.enabled)
+                                    .multilineTextAlignment(.center)
+                                    .accessibilityLabel("Email \(email)")
+                            }
+                        }
+                        Spacer()
                     }
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 50)
-                    .background(Color.red)
-                    .cornerRadius(25)
-                    .shadow(color: .red.opacity(0.3), radius: 10, x: 0, y: 5)
+                    .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 30)
+                
+                // User Details Section
+                Section {
+                    LabeledContent(String(localized: "Name")) {
+                        Text(authService.currentUser?.name ?? String(localized: "N/A")).textSelection(.enabled)
+                    }
+                    LabeledContent(String(localized: "Email")) {
+                        Text(authService.currentUser?.email ?? String(localized: "N/A")).textSelection(.enabled)
+                    }
+                    LabeledContent(String(localized: "Phone")) {
+                        Text(authService.currentUser?.phone ?? String(localized: "Not provided")).textSelection(.enabled)
+                    }
+                    LabeledContent(String(localized: "Member Since")) {
+                        Text(formatDate(authService.currentUser?.createdAt))
+                    }
+                    LabeledContent(String(localized: "Last Login")) {
+                        Text(formatDate(authService.currentUser?.lastLoginDate))
+                    }
+                }
+                
+                // Sign Out Section
+                Section {
+                    Button(String(localized: "Sign Out"), role: .destructive) {
+                        showSignOutConfirm = true
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .tint(.red)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .accessibilityHint("Signs out of your account")
+                }
             }
-            .navigationTitle("Profile")
+            .navigationTitle(String(localized: "Profile"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(String(localized: "Done")) {
                         dismiss()
                     }
                 }
+            }
+            .confirmationDialog(String(localized: "Are you sure you want to sign out?"), isPresented: $showSignOutConfirm, titleVisibility: .visible) {
+                Button(String(localized: "Sign Out"), role: .destructive) {
+                    authService.signOut()
+                    dismiss()
+                }
+                Button(String(localized: "Cancel"), role: .cancel) { }
             }
         }
     }
     
     private func formatDate(_ date: Date?) -> String {
-        guard let date = date else { return "N/A" }
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
-    }
-}
-
-struct DetailRow: View {
-    let title: String
-    let value: String
-    
-    var body: some View {
-        HStack {
-            Text(title)
-                .font(.body)
-                .foregroundColor(.secondary)
-                .frame(width: 100, alignment: .leading)
-            
-            Text(value)
-                .font(.body)
-                .foregroundColor(.primary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 16)
-        .background(Color(.systemGray6))
-        .cornerRadius(10)
+        guard let date else { return String(localized: "N/A") }
+        return date.formatted(date: .abbreviated, time: .shortened)
     }
 }
 

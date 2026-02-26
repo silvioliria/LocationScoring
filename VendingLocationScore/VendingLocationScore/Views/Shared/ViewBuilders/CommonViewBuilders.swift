@@ -19,21 +19,26 @@ struct CommonViewBuilders {
     // MARK: - Card Builder
     static func card<Content: View>(
         padding: EdgeInsets = EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16),
-        cornerRadius: CGFloat = 10,
+        cornerRadius: CGFloat = 16,
         backgroundColor: Color = Color(.systemBackground),
-        shadowRadius: CGFloat = 2,
-        shadowOpacity: Double = 0.1,
+        accentColor: Color = Color(.systemGray4),
         @ViewBuilder content: () -> Content
     ) -> some View {
         content()
             .padding(padding)
-            .background(backgroundColor)
-            .cornerRadius(cornerRadius)
+            .background(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(backgroundColor)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .stroke(accentColor.opacity(0.18), lineWidth: 1)
+            )
             .shadow(
-                color: Color.black.opacity(shadowOpacity),
-                radius: shadowRadius,
+                color: accentColor.opacity(0.08),
+                radius: 10,
                 x: 0,
-                y: 1
+                y: 3
             )
     }
     
@@ -206,35 +211,42 @@ struct CommonViewBuilders {
     ) -> some View {
         HStack(spacing: 12) {
             if let icon = icon {
-                Image(systemName: icon)
-                    .font(.title2)
-                    .foregroundColor(color ?? .blue)
-                    .frame(width: 32, height: 32)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill((color ?? .blue).opacity(0.12))
+                        .frame(width: 34, height: 34)
+
+                    Image(systemName: icon)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(color ?? .blue)
+                }
             }
-            
+
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.caption)
                     .foregroundColor(.secondary)
-                
+
                 Text(value)
                     .font(.title2)
                     .fontWeight(.bold)
                     .foregroundColor(.primary)
-                
+
                 if let subtitle = subtitle {
                     Text(subtitle)
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
             }
-            
+
             Spacer()
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(Color(.systemGray6))
-        .cornerRadius(8)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color(.secondarySystemGroupedBackground))
+        )
     }
 }
 
@@ -250,17 +262,15 @@ extension View {
     /// Wraps the view in a standard card
     func card(
         padding: EdgeInsets = EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16),
-        cornerRadius: CGFloat = 10,
+        cornerRadius: CGFloat = 16,
         backgroundColor: Color = Color(.systemBackground),
-        shadowRadius: CGFloat = 2,
-        shadowOpacity: Double = 0.1
+        accentColor: Color = Color(.systemGray4)
     ) -> some View {
         CommonViewBuilders.card(
             padding: padding,
             cornerRadius: cornerRadius,
             backgroundColor: backgroundColor,
-            shadowRadius: shadowRadius,
-            shadowOpacity: shadowOpacity
+            accentColor: accentColor
         ) {
             self
         }

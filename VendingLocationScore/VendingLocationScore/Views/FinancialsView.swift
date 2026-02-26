@@ -4,52 +4,50 @@ import SwiftData
 struct FinancialsView: View {
     let location: Location
     let onDataChanged: () -> Void
-    
+
     @State private var localFinancials: Financials?
     @State private var showingAlert = false
     @State private var alertMessage = ""
-    
+
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
-                // Traffic & Conversion Section
-                MetricsSectionCard(
+            VStack(spacing: 14) {
+                // Traffic & Conversion
+                FinancialSectionCard(
                     title: "Traffic & Conversion",
                     icon: "person.3.fill",
-                    iconColor: .blue
+                    accentColor: .blue
                 ) {
-                    VStack(spacing: 16) {
+                    HStack(alignment: .top, spacing: 12) {
                         FinancialIntegerInputField(
                             title: "Daily Foot Traffic",
                             placeholder: "100",
                             value: footTrafficBinding,
                             notes: localFinancials?.footTrafficDailyNotes
                         )
-                        
                         FinancialInputField(
                             title: "Capture Rate",
-                            placeholder: "0.05",
+                            placeholder: "5.00",
                             value: capturePctBinding,
                             format: .percentage,
                             notes: localFinancials?.capturePctNotes
                         )
                     }
                 }
-                
-                // Transaction Metrics Section
-                MetricsSectionCard(
+
+                // Transaction Metrics
+                FinancialSectionCard(
                     title: "Transaction Metrics",
                     icon: "creditcard.fill",
-                    iconColor: .green
+                    accentColor: .green
                 ) {
-                    VStack(spacing: 16) {
+                    HStack(alignment: .top, spacing: 12) {
                         FinancialIntegerInputField(
                             title: "Days per Month",
                             placeholder: "30",
                             value: daysBinding,
                             notes: localFinancials?.daysNotes
                         )
-                        
                         FinancialInputField(
                             title: "Average Ticket",
                             placeholder: "2.50",
@@ -59,14 +57,14 @@ struct FinancialsView: View {
                         )
                     }
                 }
-                
-                // Cost Metrics Section
-                MetricsSectionCard(
+
+                // Cost Metrics
+                FinancialSectionCard(
                     title: "Cost Metrics",
                     icon: "dollarsign.circle.fill",
-                    iconColor: .red
+                    accentColor: .red
                 ) {
-                    VStack(spacing: 16) {
+                    HStack(alignment: .top, spacing: 12) {
                         FinancialInputField(
                             title: "COGS per Vend",
                             placeholder: "0.75",
@@ -74,9 +72,8 @@ struct FinancialsView: View {
                             format: .currency,
                             notes: localFinancials?.cogsNotes
                         )
-                        
                         FinancialInputField(
-                            title: "Variable Costs per Vend",
+                            title: "Variable Costs",
                             placeholder: "0.25",
                             value: variableCostsBinding,
                             format: .currency,
@@ -84,57 +81,73 @@ struct FinancialsView: View {
                         )
                     }
                 }
-                
-                // Route Metrics Section
-                MetricsSectionCard(
+
+                // Route Metrics
+                FinancialSectionCard(
                     title: "Route Metrics",
                     icon: "car.fill",
-                    iconColor: .orange
+                    accentColor: .orange
                 ) {
-                    VStack(spacing: 16) {
+                    HStack(alignment: .top, spacing: 12) {
                         FinancialInputField(
-                            title: "Route Visit Cost",
+                            title: "Visit Cost",
                             placeholder: "50.00",
                             value: routeVisitCostBinding,
                             format: .currency,
                             notes: localFinancials?.routeVisitCostNotes
                         )
-                        
                         FinancialIntegerInputField(
-                            title: "Visits per Month",
+                            title: "Visits / Month",
                             placeholder: "4",
                             value: routeVisitsBinding,
                             notes: localFinancials?.routeVisitsNotes
                         )
                     }
                 }
-                
-                // Financial Terms Section
-                MetricsSectionCard(
+
+                // Financial Terms
+                FinancialSectionCard(
                     title: "Financial Terms",
                     icon: "handshake.fill",
-                    iconColor: .purple
+                    accentColor: .purple
                 ) {
-                    VStack(spacing: 16) {
-                        FinancialInputField(
-                            title: "Host Commission",
-                            placeholder: "0.15",
-                            value: commissionPctBinding,
-                            format: .percentage,
-                            notes: localFinancials?.commissionPctNotes
-                        )
-                        
-                        FinancialInputField(
-                            title: "CAPEX (Equipment)",
-                            placeholder: "0.00",
-                            value: capexBinding,
-                            format: .currency,
-                            notes: localFinancials?.capexNotes
-                        )
+                    VStack(spacing: 12) {
+                        HStack(alignment: .top, spacing: 12) {
+                            FinancialInputField(
+                                title: "Host Commission",
+                                placeholder: "15.00",
+                                value: commissionPctBinding,
+                                format: .percentage,
+                                notes: localFinancials?.commissionPctNotes
+                            )
+                            FinancialInputField(
+                                title: "CAPEX",
+                                placeholder: "0.00",
+                                value: capexBinding,
+                                format: .currency,
+                                notes: localFinancials?.capexNotes
+                            )
+                        }
+                        HStack(alignment: .top, spacing: 12) {
+                            FinancialInputField(
+                                title: "Machine Leasing",
+                                placeholder: "0.00",
+                                value: machineLeasingBinding,
+                                format: .currency,
+                                notes: localFinancials?.machineLeasingMonthlyNotes
+                            )
+                            FinancialInputField(
+                                title: "Other Monthly Costs",
+                                placeholder: "0.00",
+                                value: otherMonthlyCostsBinding,
+                                format: .currency,
+                                notes: localFinancials?.otherMonthlyCostsNotes
+                            )
+                        }
                     }
                 }
-                
-                // Calculated Results Section
+
+                // Calculated Results
                 FinancialResultsCard(
                     results: FinancialResultsCard.FinancialResults(
                         expectedTransactionsPerDay: calculatedTxDay,
@@ -150,7 +163,7 @@ struct FinancialsView: View {
                 )
             }
             .padding(.horizontal, 16)
-            .padding(.top, 20)
+            .padding(.top, 16)
             .padding(.bottom, 24)
         }
         .background(Color(.systemGroupedBackground))
@@ -176,7 +189,6 @@ struct FinancialsView: View {
             loadFinancials()
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave)) { _ in
-            // Refresh financials when data changes (including general metrics updates)
             DispatchQueue.main.async {
                 loadFinancials()
             }
@@ -187,279 +199,264 @@ struct FinancialsView: View {
             Text(alertMessage)
         }
     }
-    
+
     // MARK: - Computed Bindings
-    
+
     private var footTrafficBinding: Binding<Int> {
         Binding(
-            get: { localFinancials?.footTrafficDaily ?? 0 }, // Use 0 instead of 100 for unknown state
+            get: { localFinancials?.footTrafficDaily ?? 0 },
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateFootTrafficDaily(newValue, notes: localFinancials?.footTrafficDailyNotes ?? "")
-                
-                // Sync back to general metrics - update the foot traffic rating
                 if let generalMetrics = location.generalMetrics {
                     let newRating = getFootTrafficRating(from: newValue)
                     generalMetrics.updateRating(for: .footTraffic, rating: newRating)
                 }
-                
-                // Notify parent view that data has changed
                 onDataChanged()
-                
-                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
-    
+
     private var capturePctBinding: Binding<Double> {
         Binding(
             get: { localFinancials?.capturePct ?? 0.05 },
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateCapturePct(newValue, notes: localFinancials?.capturePctNotes ?? "")
-                // Notify parent view that data has changed
                 onDataChanged()
-                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
-    
+
     private var daysBinding: Binding<Int> {
         Binding(
             get: { localFinancials?.days ?? 30 },
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateDays(newValue, notes: localFinancials?.daysNotes ?? "")
-                // Notify parent view that data has changed
                 onDataChanged()
-                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
-    
+
     private var avgTicketBinding: Binding<Double> {
         Binding(
             get: { localFinancials?.avgTicket ?? 2.50 },
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateAvgTicket(newValue, notes: localFinancials?.avgTicketNotes ?? "")
-                // Notify parent view that data has changed
                 onDataChanged()
-                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
-    
+
     private var cogsBinding: Binding<Double> {
         Binding(
             get: { localFinancials?.cogs ?? 0.75 },
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateCogs(newValue, notes: localFinancials?.cogsNotes ?? "")
-                // Notify parent view that data has changed
                 onDataChanged()
-                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
-    
+
     private var variableCostsBinding: Binding<Double> {
         Binding(
             get: { localFinancials?.variableCosts ?? 0.25 },
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateVariableCosts(newValue, notes: localFinancials?.variableCostsNotes ?? "")
-                // Notify parent view that data has changed
                 onDataChanged()
-                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
-    
+
     private var routeVisitCostBinding: Binding<Double> {
         Binding(
             get: { localFinancials?.routeVisitCost ?? 50.0 },
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateRouteVisitCost(newValue, notes: localFinancials?.routeVisitCostNotes ?? "")
-                // Notify parent view that data has changed
                 onDataChanged()
-                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
-    
+
     private var routeVisitsBinding: Binding<Int> {
         Binding(
             get: { localFinancials?.routeVisits ?? 4 },
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateRouteVisits(newValue, notes: localFinancials?.routeVisitsNotes ?? "")
-                // Notify parent view that data has changed
                 onDataChanged()
-                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
-    
+
     private var commissionPctBinding: Binding<Double> {
         Binding(
             get: { localFinancials?.commissionPct ?? 0.15 },
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateCommissionPct(newValue, notes: localFinancials?.commissionPctNotes ?? "")
-                // Notify parent view that data has changed
                 onDataChanged()
-                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
-    
+
     private var capexBinding: Binding<Double> {
         Binding(
             get: { localFinancials?.capex ?? 0.0 },
             set: { newValue in
                 ensureFinancialsExist()
                 localFinancials?.updateCapex(newValue, notes: localFinancials?.capexNotes ?? "")
-                // Notify parent view that data has changed
                 onDataChanged()
-                // Don't call updateFinancials() immediately - let user finish editing
             }
         )
     }
-    
+
+    private var machineLeasingBinding: Binding<Double> {
+        Binding(
+            get: { localFinancials?.machineLeasingMonthly ?? 0.0 },
+            set: { newValue in
+                ensureFinancialsExist()
+                localFinancials?.updateMachineLeasingMonthly(newValue, notes: localFinancials?.machineLeasingMonthlyNotes ?? "")
+                onDataChanged()
+            }
+        )
+    }
+
+    private var otherMonthlyCostsBinding: Binding<Double> {
+        Binding(
+            get: { localFinancials?.otherMonthlyCosts ?? 0.0 },
+            set: { newValue in
+                ensureFinancialsExist()
+                localFinancials?.updateOtherMonthlyCosts(newValue, notes: localFinancials?.otherMonthlyCostsNotes ?? "")
+                onDataChanged()
+            }
+        )
+    }
+
     // MARK: - Calculated Values
-    
+
     private var calculatedTxDay: Double {
-        guard let footTraffic = localFinancials?.footTrafficDaily else {
-            return 0.0 // Return 0 if foot traffic is unknown
-        }
+        guard let footTraffic = localFinancials?.footTrafficDaily else { return 0.0 }
         let capturePct = localFinancials?.capturePct ?? 0.05
         return Double(footTraffic) * capturePct
     }
-    
+
     private var calculatedGrossMonthly: Double {
         let avgTicket = localFinancials?.avgTicket ?? 2.50
         let days = Double(localFinancials?.days ?? 30)
         return avgTicket * calculatedTxDay * days
     }
-    
+
     private var calculatedProductCostsMonthly: Double {
         let cogs = localFinancials?.cogs ?? 0.75
         let variableCosts = localFinancials?.variableCosts ?? 0.25
         let days = Double(localFinancials?.days ?? 30)
         return (cogs + variableCosts) * calculatedTxDay * days
     }
-    
+
     private var calculatedRouteCostsMonthly: Double {
         let routeVisitCost = localFinancials?.routeVisitCost ?? 50.0
         let routeVisits = Double(localFinancials?.routeVisits ?? 4)
         return routeVisitCost * routeVisits
     }
-    
+
     private var calculatedCommissionMonthly: Double {
         let commissionPct = localFinancials?.commissionPct ?? 0.15
         return commissionPct * calculatedGrossMonthly
     }
-    
+
     private var calculatedNetMonthly: Double {
-        return calculatedGrossMonthly - calculatedProductCostsMonthly - calculatedRouteCostsMonthly - calculatedCommissionMonthly
+        let leasing = localFinancials?.machineLeasingMonthly ?? 0.0
+        let other = localFinancials?.otherMonthlyCosts ?? 0.0
+        return calculatedGrossMonthly - calculatedProductCostsMonthly - calculatedRouteCostsMonthly - calculatedCommissionMonthly - leasing - other
     }
-    
+
     private var calculatedPerVendMarginPct: Double {
         let avgTicket = localFinancials?.avgTicket ?? 2.50
         let commissionPct = localFinancials?.commissionPct ?? 0.15
         let cogs = localFinancials?.cogs ?? 0.75
         let variableCosts = localFinancials?.variableCosts ?? 0.25
-        
         guard avgTicket > 0 else { return 0.0 }
         return (avgTicket * (1 - commissionPct) - (cogs + variableCosts)) / avgTicket
     }
-    
+
     private var calculatedBreakevenTxDay: Double {
         let days = Double(localFinancials?.days ?? 30)
         let avgTicket = localFinancials?.avgTicket ?? 2.50
         let commissionPct = localFinancials?.commissionPct ?? 0.15
         let cogs = localFinancials?.cogs ?? 0.75
         let variableCosts = localFinancials?.variableCosts ?? 0.25
-        
+        let leasing = localFinancials?.machineLeasingMonthly ?? 0.0
+        let other = localFinancials?.otherMonthlyCosts ?? 0.0
         let denominator = days * (avgTicket * (1 - commissionPct) - (cogs + variableCosts))
         guard denominator > 0 else { return 0.0 }
-        return calculatedRouteCostsMonthly / denominator
+        return (calculatedRouteCostsMonthly + leasing + other) / denominator
     }
-    
+
     private var calculatedPaybackMonths: Double {
         let capex = localFinancials?.capex ?? 0.0
-        let net = max(calculatedNetMonthly, 0.01) // Prevent division by zero
+        let net = max(calculatedNetMonthly, 0.01)
         return capex / net
     }
-    
+
     private var calculatedCapex: Double {
         return localFinancials?.capex ?? 0.0
     }
-    
+
     // MARK: - Helper Methods
-    
-    /// Converts foot traffic rating (1-5) to the floor value of the corresponding range
+
     private func getFootTrafficFloorValue(from rating: Int) -> Int {
         switch rating {
-        case 1: return 1      // < 100 -> use 1 as floor
-        case 2: return 100    // 100-200 -> use 100 as floor
-        case 3: return 200    // 200-350 -> use 200 as floor
-        case 4: return 350    // 350-500 -> use 350 as floor
-        case 5: return 500    // > 500 -> use 500 as floor
-        default: return 100   // Default fallback
+        case 1: return 1
+        case 2: return 100
+        case 3: return 200
+        case 4: return 350
+        case 5: return 500
+        default: return 100
         }
     }
-    
-    /// Converts foot traffic value back to the corresponding rating (1-5)
+
     private func getFootTrafficRating(from value: Int) -> Int {
         switch value {
-        case 0..<100: return 1      // < 100
-        case 100..<200: return 2    // 100-200
-        case 200..<350: return 3    // 200-350
-        case 350..<500: return 4    // 350-500
-        case 500...: return 5       // > 500
-        default: return 1           // Default fallback
+        case 0..<100: return 1
+        case 100..<200: return 2
+        case 200..<350: return 3
+        case 350..<500: return 4
+        case 500...: return 5
+        default: return 1
         }
     }
-    
+
     private func ensureFinancialsExist() {
         if localFinancials == nil {
             localFinancials = Financials()
-            // Set foot traffic from general metrics rating if available, otherwise leave as nil (unknown)
             if let rating = location.generalMetrics?.footTrafficRating, rating > 0 {
                 localFinancials?.footTrafficDaily = getFootTrafficFloorValue(from: rating)
             }
-            // Don't set a default value - leave as nil for unknown state
         } else if localFinancials?.footTrafficDaily == 0 {
-            // If financials exist but foot traffic is still default, update it from rating
             if let rating = location.generalMetrics?.footTrafficRating, rating > 0 {
                 localFinancials?.footTrafficDaily = getFootTrafficFloorValue(from: rating)
             }
-            // Don't set a default value - leave as nil for unknown state
         }
     }
-    
+
     private func loadFinancials() {
         localFinancials = location.financials
-        
-        // Initialize foot traffic from general metrics rating if not already set or if it's still the default value (0)
         if localFinancials?.footTrafficDaily == nil || localFinancials?.footTrafficDaily == 0 {
             if let rating = location.generalMetrics?.footTrafficRating, rating > 0 {
                 localFinancials?.footTrafficDaily = getFootTrafficFloorValue(from: rating)
             }
-            // Don't set a default value - leave as nil for unknown state
         }
     }
-    
+
     private func updateFinancials() {
         guard let financials = localFinancials else { return }
-        
-        // Update the location's financials
         location.financials = financials
-        
-        // Save changes
         Task {
             do {
                 try await saveFinancials()
@@ -476,39 +473,97 @@ struct FinancialsView: View {
             }
         }
     }
-    
+
     private func saveFinancials() async throws {
-        // This would typically save to your storage service
-        // For now, we'll just update the local model
-        print("Financials updated: \(String(describing: localFinancials))")
+        DebugLog.log("Financials updated: \(String(describing: localFinancials))")
     }
-    
-    private func formatCurrency(_ value: Double) -> String {
-        return String(format: "$%.2f", value)
-    }
-    
+
     private func hideKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 
+// MARK: - Financial Section Card
+
+private struct FinancialSectionCard<Content: View>: View {
+    let title: String
+    let icon: String
+    let accentColor: Color
+    let content: Content
+
+    init(
+        title: String,
+        icon: String,
+        accentColor: Color,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.icon = icon
+        self.accentColor = accentColor
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                ZStack {
+                    LinearGradient(
+                        gradient: Gradient(colors: [accentColor, accentColor.opacity(0.72)]),
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .frame(width: 34, height: 34)
+
+                    Image(systemName: icon)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(.white)
+                }
+
+                Text(title)
+                    .font(.headline)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.primary)
+
+                Spacer()
+            }
+
+            content
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color(.systemBackground))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(accentColor.opacity(0.12), lineWidth: 1)
+        )
+        .shadow(color: accentColor.opacity(0.07), radius: 10, x: 0, y: 3)
+    }
+}
+
+// MARK: - Preview
+
 struct FinancialsView_Previews: PreviewProvider {
     static var previews: some View {
-        let context = try! ModelContainer(for: Location.self, LocationType.self, OfficeMetrics.self, GeneralMetrics.self, Financials.self, Scorecard.self, User.self, MetricDefinition.self, MetricInstance.self, LocationMetrics.self).mainContext
-        
+        if let (container, location) = makePreviewData() {
+            FinancialsView(location: location, onDataChanged: {})
+                .modelContainer(container)
+                .environmentObject(SharedModelContext.shared)
+        } else {
+            Text("Preview unavailable")
+        }
+    }
+
+    private static func makePreviewData() -> (ModelContainer, Location)? {
+        guard let container = PreviewModelContainer.make() else { return nil }
+        let context = container.mainContext
         let locationType = LocationType(type: .office)
         let location = Location(name: "Sample Office", address: "123 Main St", comment: "Test location", locationType: locationType)
-        
-        let generalMetrics = GeneralMetrics(footTrafficDaily: 200)
-        location.generalMetrics = generalMetrics
-        
-        let financials = Financials()
-        location.financials = financials
-        
-        // Insert into context
+        location.generalMetrics = GeneralMetrics(footTrafficDaily: 200)
+        location.financials = Financials()
         context.insert(location)
-        
-        return FinancialsView(location: location, onDataChanged: {})
-            .environmentObject(SharedModelContext.shared)
+        return (container, location)
     }
 }

@@ -22,6 +22,7 @@ struct LocationListView: View {
     @State private var lazyLoadingService: LazyLoadingService<Location, LocationRepository>?
     @StateObject private var memoryMonitor = MemoryMonitor()
     @State private var showingCreateLocation = false
+    @State private var showingSampleLocationTypePicker = false
     @State private var showingDeleteAlert = false
     @State private var locationToDelete: Location?
     
@@ -34,19 +35,18 @@ struct LocationListView: View {
     }
     
     var body: some View {
-        NavigationView {
-            VStack {
-                // Content
+        NavigationStack {
+            Group {
                 if let service = lazyLoadingService {
                     if service.items.isEmpty && !service.isLoading {
                         emptyStateView
                     } else {
                         locationList
-                    }
-                    
-                    // Loading Indicator
-                    if service.isLoading {
-                        loadingIndicator
+                            .overlay {
+                                if service.isLoading {
+                                    loadingIndicator
+                                }
+                            }
                     }
                     
                     // Error View
@@ -59,59 +59,26 @@ struct LocationListView: View {
                 }
             }
             .navigationTitle("Locations")
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    HStack {
-                        Button(action: {
-                            showingCreateLocation = true
-                        }) {
-                            Image(systemName: "plus")
-                        }
-                        
-                        Button(action: {
-                            Task {
-                                await refreshWithPerformanceMonitoring()
-                            }
-                        }) {
-                            Image(systemName: "arrow.clockwise")
-                        }
+            .navigationBarTitleDisplayMode(.large)
+            .safeAreaInset(edge: .bottom) {
+                HStack {
+                    Spacer()
+                    Button {
+                        HapticHelper.selectionChanged()
+                        showingCreateLocation = true
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.title2.weight(.semibold))
+                            .foregroundColor(.white)
+                            .frame(width: 56, height: 56)
+                            .background(Color.accentColor)
+                            .clipShape(Circle())
+                            .shadow(color: .black.opacity(0.2), radius: 6, x: 0, y: 3)
                     }
-                }
-                
-                ToolbarItem(placement: .navigationBarLeading) {
-                    // Show storage type indicator and performance info
-                    HStack(spacing: 8) {
-                        Image(systemName: "iphone")
-                            .foregroundColor(.blue)
-                        Text("Local")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        
-                        if AppConfig.isDebugMode && loadDuration > 0 {
-                            Divider()
-                                .frame(height: 12)
-                            
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Load: \(String(format: "%.2fs", loadDuration))")
-                                    .font(.caption2)
-                                    .foregroundColor(loadDuration < 0.5 ? .green : loadDuration < 1.0 ? .orange : .red)
-                                
-                                if let lastLoad = lastLoadTime {
-                                    Text("\(lastLoad, style: .time)")
-                                        .font(.caption2)
-                                        .foregroundColor(.secondary)
-                                }
-                                
-                                // Cache status
-                                if let service = lazyLoadingService {
-                                    let totalCount = service.items.count
-                                    Text("Items: \(totalCount)")
-                                        .font(.caption2)
-                                        .foregroundColor(.secondary)
-                                }
-                            }
-                        }
-                    }
+                    .accessibilityIdentifier("add_location")
+                    .accessibilityLabel("Create new location")
+                    .padding(.trailing, 20)
+                    .padding(.bottom, 8)
                 }
             }
             .sheet(isPresented: $showingCreateLocation) {
@@ -119,14 +86,14 @@ struct LocationListView: View {
                     onLocationCreated: { location in
                         // Location has been successfully saved to database
                         // Insert it immediately for instant visual feedback
-                        print("📍 Location created and saved: \(location.name)")
-                        print("📍 Inserting to UI list immediately")
+                        DebugLog.log("📍 Location created and saved: \(location.name)")
+                        DebugLog.log("📍 Inserting to UI list immediately")
                         
                         // Instant UI update - insert at top of list
                         lazyLoadingService?.insertNewItem(location)
                         
                         // No background operations - just pure UI update
-                        print("📍 Item added to UI list, count: \(lazyLoadingService?.items.count ?? 0)")
+                        DebugLog.log("📍 Item added to UI list, count: \(lazyLoadingService?.items.count ?? 0)")
                     },
                     modelContext: context
                 )
@@ -189,56 +156,103 @@ struct LocationListView: View {
     private var locationList: some View {
         Group {
             if let service = lazyLoadingService {
-                List {
-                    ForEach(service.items, id: \.id) { location in
-                        NavigationLink(destination: LocationEvaluationView(location: location)) {
-                            LocationRowView(location: location)
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                        .onAppear {
-                            // Load more items when approaching the end
-                            Task {
-                                await service.loadMoreIfNeeded(currentItem: location)
-                            }
-                        }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button("Delete", role: .destructive) {
-                                locationToDelete = location
-                                showingDeleteAlert = true
-                            }
-                        }
-                    }
-                }
-                .listStyle(PlainListStyle())
+                locationListContent(service: service)
             } else {
                 EmptyView()
             }
         }
     }
     
-    // MARK: - Empty State View
-    private var emptyStateView: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "mappin.and.ellipse")
-                .font(.system(size: 60))
-                .foregroundColor(.secondary)
-            
-            Text("No Locations Yet")
-                .font(.title2)
-                .fontWeight(.semibold)
-            
-            Text("Create your first location to get started")
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-            
-            Button("Create Location") {
-                showingCreateLocation = true
+    private func locationListContent(service: LazyLoadingService<Location, LocationRepository>) -> some View {
+        List {
+            ForEach(service.items, id: \.id) { location in
+                locationRow(location: location, service: service)
             }
-            .buttonStyle(.borderedProminent)
         }
-        .padding()
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color(.systemGroupedBackground))
     }
     
+    private func locationRow(location: Location, service: LazyLoadingService<Location, LocationRepository>) -> some View {
+        NavigationLink(destination: LocationDetailView(location: location)) {
+            LocationRowView(location: location)
+                .accessibilityIdentifier("location_row_\(location.name)")
+        }
+        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+        .listRowSeparator(.visible, edges: .all)
+        .onAppear {
+            // Load more items when approaching the end
+            Task {
+                await service.loadMoreIfNeeded(currentItem: location)
+            }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            deleteSwipeAction(for: location)
+        }
+    }
+    
+    @ViewBuilder
+    private func deleteSwipeAction(for location: Location) -> some View {
+        Button(role: .destructive) {
+            HapticHelper.warning()
+            locationToDelete = location
+            showingDeleteAlert = true
+        } label: {
+            Label("Delete", systemImage: "trash")
+        }
+    }
+    
+    // MARK: - Empty State View
+    private var emptyStateView: some View {
+        ContentUnavailableView {
+            Label("No Locations", systemImage: "mappin.and.ellipse")
+        } description: {
+            Text("Start by creating your first location to begin evaluating sites")
+        } actions: {
+            VStack(spacing: 12) {
+                Button {
+                    HapticHelper.selectionChanged()
+                    showingCreateLocation = true
+                } label: {
+                    Label("Create Location", systemImage: "plus.circle.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityIdentifier("empty_create_location")
+                
+                Button {
+                    HapticHelper.selectionChanged()
+                    showingSampleLocationTypePicker = true
+                } label: {
+                    Text("Try Sample Location")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+                .accessibilityIdentifier("empty_create_sample_location")
+            }
+        }
+        .confirmationDialog("Sample location type", isPresented: $showingSampleLocationTypePicker) {
+            ForEach(LocationTypeEnum.allCases, id: \.self) { type in
+                Button(type.displayName) { createSampleLocation(type: type) }
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("Choose module type for the sample location")
+        }
+    }
+
+    private func createSampleLocation(type: LocationTypeEnum) {
+        let sample = LocationManager.shared.createSampleLocation(type: type)
+        context.insert(sample)
+        do {
+            try context.save()
+            lazyLoadingService?.insertNewItem(sample)
+        } catch {
+            DebugLog.log("❌ Error saving sample location: \(error)")
+        }
+    }
+
     // MARK: - Loading Indicator
     private var loadingIndicator: some View {
         HStack {
@@ -280,16 +294,16 @@ struct LocationListView: View {
     // MARK: - Setup Methods
     
     private func createLazyLoadingService() {
-        print("🔧 Creating LazyLoadingService...")
+        DebugLog.log("🔧 Creating LazyLoadingService...")
         let locationRepository = LocationRepository(context: context)
-        print("🔧 LocationRepository created with context: \(context)")
+        DebugLog.log("🔧 LocationRepository created with context: \(context)")
         
         lazyLoadingService = LazyLoadingService<Location, LocationRepository>(
             repository: locationRepository,
             config: .default,
             sortBy: [SortDescriptor(\.name, order: .forward)] // Default sort by name
         )
-        print("🔧 LazyLoadingService created: \(lazyLoadingService != nil)")
+        DebugLog.log("🔧 LazyLoadingService created: \(lazyLoadingService != nil)")
     }
     
     // MARK: - Performance Monitoring
@@ -298,9 +312,7 @@ struct LocationListView: View {
         let startTime = Date()
         lastLoadTime = startTime
         
-        if AppConfig.isDebugMode {
-            print("🚀 Starting location list refresh at: \(startTime)")
-        }
+        DebugLog.log("🚀 Starting location list refresh at: \(startTime)")
         
         await lazyLoadingService?.refresh()
         
@@ -310,26 +322,17 @@ struct LocationListView: View {
         let endTime = Date()
         loadDuration = endTime.timeIntervalSince(startTime)
         
-        if AppConfig.isDebugMode {
-            print("✅ Location list refresh completed in: \(String(format: "%.3f", loadDuration)) seconds")
-            print("📊 Loaded \(lazyLoadingService?.items.count ?? 0) locations")
-            
-            // Performance analysis
-            if let service = lazyLoadingService {
-                let avgScoreCalculationTime = measureAverageScoreCalculationTime(for: service.items)
-                print("⚡ Average score calculation time: \(String(format: "%.3f", avgScoreCalculationTime)) seconds")
-                
-                // Cache analysis
-                let cachedCount = service.items.filter { $0.isScoreCached }.count
-                let totalCount = service.items.count
-                print("📊 Cache status: \(cachedCount)/\(totalCount) locations have cached scores")
-                
-                if cachedCount > 0 {
-                    let firstCached = service.items.first { $0.isScoreCached }
-                    if let first = firstCached {
-                        print("🔍 First cached location: \(first.name) - \(first.cacheInfo)")
-                    }
-                }
+        DebugLog.log("✅ Location list refresh completed in: \(String(format: "%.3f", loadDuration)) seconds")
+        DebugLog.log("📊 Loaded \(lazyLoadingService?.items.count ?? 0) locations")
+        
+        if let service = lazyLoadingService {
+            let avgScoreCalculationTime = measureAverageScoreCalculationTime(for: service.items)
+            DebugLog.log("⚡ Average score calculation time: \(String(format: "%.3f", avgScoreCalculationTime)) seconds")
+            let cachedCount = service.items.filter { $0.isScoreCached }.count
+            let totalCount = service.items.count
+            DebugLog.log("📊 Cache status: \(cachedCount)/\(totalCount) locations have cached scores")
+            if cachedCount > 0, let first = service.items.first(where: { $0.isScoreCached }) {
+                DebugLog.log("🔍 First cached location: \(first.name) - \(first.cacheInfo)")
             }
         }
     }
@@ -356,9 +359,7 @@ struct LocationListView: View {
         guard let service = lazyLoadingService else { return }
         
         Task(priority: .background) {
-            if AppConfig.isDebugMode {
-                print("🔥 Pre-warming score cache for \(service.items.count) locations...")
-            }
+            DebugLog.log("🔥 Pre-warming score cache for \(service.items.count) locations...")
             
             let startTime = Date()
             
@@ -370,9 +371,7 @@ struct LocationListView: View {
             let endTime = Date()
             let duration = endTime.timeIntervalSince(startTime)
             
-            if AppConfig.isDebugMode {
-                print("✅ Score cache pre-warming completed in \(String(format: "%.3f", duration)) seconds")
-            }
+            DebugLog.log("✅ Score cache pre-warming completed in \(String(format: "%.3f", duration)) seconds")
         }
     }
     
@@ -390,8 +389,8 @@ struct LocationListView: View {
             }
         }
         
-        if AppConfig.isDebugMode && clearedCount > 0 {
-            print("🧹 Cleared \(clearedCount) old score caches (older than \(maxCacheAge/60) minutes)")
+        if clearedCount > 0 {
+            DebugLog.log("🧹 Cleared \(clearedCount) old score caches (older than \(maxCacheAge/60) minutes)")
         }
     }
     
@@ -414,7 +413,7 @@ struct LocationListView: View {
             await refreshWithPerformanceMonitoring()
             
         } catch {
-            print("❌ Error deleting location: \(error)")
+            DebugLog.log("❌ Error deleting location: \(error)")
         }
     }
 }
@@ -428,33 +427,45 @@ struct LocationRowView: View {
     
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
-            // Left side - Location details (vertically distributed)
-            LocationInfoDisplay(
-                name: location.name,
-                address: location.address,
-                locationType: location.locationType,
-                showBadge: true
-            )
+            // Left side - Location details
+            VStack(alignment: .leading, spacing: 6) {
+                // Location name
+                Text(location.name)
+                    .font(.body)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                
+                // Address
+                Text(location.address)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                
+                // Location type badge
+                HStack(spacing: 6) {
+                    Image(systemName: location.locationType.type.icon)
+                        .font(.caption2)
+                    Text(location.locationType.displayName)
+                        .font(.caption)
+                }
+                .foregroundStyle(.secondary)
+            }
             
             Spacer()
             
-            // Right side - Score gauge (vertically centered)
+            // Right side - Score gauge
             CompactScoreGauge(
                 score: currentScore,
                 maxScore: 5.0
             )
         }
-        .padding(.vertical, 12)
-        .background(Color(.systemBackground))
-        .cornerRadius(8)
-        .shadow(color: Color.black.opacity(0.05), radius: 2, x: 0, y: 1)
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
         .onAppear {
-            // Use cached score for immediate display - much faster
             updateScoreFromCache()
         }
         .onChange(of: location) { _, newLocation in
-            // Only recalculate when location data actually changes
-            // This prevents unnecessary calculations during UI updates
             if shouldRecalculateScore(for: newLocation) {
                 updateScoreFromCache()
             }
@@ -462,13 +473,10 @@ struct LocationRowView: View {
     }
     
     private func updateScoreFromCache() {
-        // Use the cached score for immediate display - much faster than calculating
         currentScore = location.cachedOverallScore
     }
     
     private func shouldRecalculateScore(for newLocation: Location) -> Bool {
-        // Only recalculate if the location ID changed (actual data change)
-        // This prevents unnecessary calculations during UI updates
         return newLocation.id != location.id
     }
 }
@@ -502,6 +510,8 @@ struct LocationTypeBadge: View {
             return .green
         case .residential:
             return .purple
+        case .industrial:
+            return .gray
         }
     }
 }
@@ -509,5 +519,3 @@ struct LocationTypeBadge: View {
 #Preview {
     LocationListView()
 }
-
-

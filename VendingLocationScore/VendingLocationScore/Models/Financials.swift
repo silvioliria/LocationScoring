@@ -26,7 +26,9 @@ final class Financials {
     // Financial terms
     var commissionPct: Double // host commission (decimal)
     var capex: Double? // installed equipment/fit-out cost (optional, for payback)
-    
+    var machineLeasingMonthly: Double? // monthly machine leasing cost
+    var otherMonthlyCosts: Double? // other fixed monthly costs
+
     // Notes for each metric
     var footTrafficDailyNotes: String?
     var capturePctNotes: String?
@@ -38,6 +40,8 @@ final class Financials {
     var routeVisitsNotes: String?
     var commissionPctNotes: String?
     var capexNotes: String?
+    var machineLeasingMonthlyNotes: String?
+    var otherMonthlyCostsNotes: String?
     
     init() {
         self.id = UUID()
@@ -53,7 +57,9 @@ final class Financials {
         self.routeVisits = 4 // 4 visits per month
         self.commissionPct = 0.15 // 15% default commission
         self.capex = 0.0 // No capex by default
-        
+        self.machineLeasingMonthly = nil
+        self.otherMonthlyCosts = nil
+
         // Initialize notes
         self.footTrafficDailyNotes = ""
         self.capturePctNotes = ""
@@ -65,6 +71,8 @@ final class Financials {
         self.routeVisitsNotes = ""
         self.commissionPctNotes = ""
         self.capexNotes = ""
+        self.machineLeasingMonthlyNotes = ""
+        self.otherMonthlyCostsNotes = ""
     }
     
     // MARK: - Derived Metrics (Calculated)
@@ -98,7 +106,9 @@ final class Financials {
     
     /// Net profit per month
     var netMonthly: Double {
-        return grossMonthly - productCostsMonthly - routeCostsMonthly - commissionMonthly
+        let leasing = machineLeasingMonthly ?? 0.0
+        let other = otherMonthlyCosts ?? 0.0
+        return grossMonthly - productCostsMonthly - routeCostsMonthly - commissionMonthly - leasing - other
     }
     
     /// Per-vend margin percentage (after commission & variable costs)
@@ -229,6 +239,16 @@ final class Financials {
         self.capex = max(0.0, value)
         self.capexNotes = notes
     }
+
+    func updateMachineLeasingMonthly(_ value: Double, notes: String) {
+        self.machineLeasingMonthly = max(0.0, value)
+        self.machineLeasingMonthlyNotes = notes
+    }
+
+    func updateOtherMonthlyCosts(_ value: Double, notes: String) {
+        self.otherMonthlyCosts = max(0.0, value)
+        self.otherMonthlyCostsNotes = notes
+    }
     
     // MARK: - Legacy Update Methods (for backward compatibility)
     
@@ -294,7 +314,6 @@ final class Financials {
         // This is now read-only, but we can update commissionPct as a proxy
         let targetROI = value / 100.0
         let annualNet = netMonthly * 12
-        let totalCosts = (capex ?? 0.0) + (productCostsMonthly + routeCostsMonthly + commissionMonthly)
         
         guard grossMonthly > 0 else {
             // Cannot calculate with zero gross monthly

@@ -1,6 +1,13 @@
 import Foundation
 
 struct AppConfig {
+    /// Set in App init for launch-time check (Debug only). Spec: launch < 1.5s on iPhone 12–class.
+    static var launchStartTime: Date?
+
+    static func recordLaunchStart() {
+        if launchStartTime == nil { launchStartTime = Date() }
+    }
+
     // Google Sign-In Configuration
     static let googleClientID = "YOUR_CLIENT_ID.apps.googleusercontent.com"
     
@@ -13,8 +20,14 @@ struct AppConfig {
     static let enableUserProfile = true
     static let enableLocalStorage = true
     
-    // Debug Mode
-    static let isDebugMode = true
+    // Debug Mode — derived from build so Release builds are false
+    static var isDebugMode: Bool {
+        #if DEBUG
+        return true
+        #else
+        return false
+        #endif
+    }
     
     // Validation
     static var isGoogleSignInConfigured: Bool {

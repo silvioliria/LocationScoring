@@ -73,7 +73,7 @@ struct ListRowContainer<Content: View>: View {
                 .padding(.vertical, AppTheme.Spacing.sm)
             }
             
-            ListRowContainer(onTap: { print("Row tapped") }) {
+            ListRowContainer(onTap: { DebugLog.log("Row tapped") }) {
                 HStack {
                     Image(systemName: "star.fill")
                     Text("Tappable Row")

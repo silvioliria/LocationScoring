@@ -41,8 +41,9 @@ struct LocationMapCard: View {
             
             // Map or Placeholder
             if let coordinate = coordinate {
-                Map(coordinateRegion: $region, annotationItems: [MapAnnotation(coordinate: coordinate, title: location.name)]) { annotation in
-                    MapPin(coordinate: annotation.coordinate, tint: .red)
+                Map {
+                    Marker(location.name, coordinate: coordinate)
+                        .tint(.red)
                 }
                 .frame(height: 200)
                 .cornerRadius(12)
@@ -103,8 +104,8 @@ struct LocationMapCard: View {
                     self.coordinate = coordinate
                     updateRegion(for: coordinate)
                 } else {
-                    print("Geocoding failed for address: \(location.address)")
-                    print("Error: \(error?.localizedDescription ?? "Unknown error")")
+                    DebugLog.log("Geocoding failed for address: \(location.address)")
+                    DebugLog.log("Error: \(error?.localizedDescription ?? "Unknown error")")
                 }
             }
         }
@@ -131,13 +132,6 @@ struct LocationMapCard: View {
     }
 }
 
-// MARK: - Map Annotation Model
-
-struct MapAnnotation: Identifiable {
-    let id = UUID()
-    let coordinate: CLLocationCoordinate2D
-    let title: String
-}
 
 // MARK: - Preview
 

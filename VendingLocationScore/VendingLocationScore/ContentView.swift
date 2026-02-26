@@ -19,6 +19,12 @@ struct ContentView: View {
         }
         .onAppear {
             authService.checkAuthenticationState()
+            if let start = AppConfig.launchStartTime, AppConfig.isDebugMode {
+                let elapsed = Date().timeIntervalSince(start)
+                if elapsed > 1.5 {
+                    DebugLog.log("⚠️ Launch time exceeded 1.5s: \(String(format: "%.2f", elapsed))s")
+                }
+            }
         }
         .environmentObject(sharedContext)
     }

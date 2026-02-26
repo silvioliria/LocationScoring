@@ -31,10 +31,19 @@ final class GeneralMetrics: Codable {
     var securityNotes: String
     var parkingTransitNotes: String
     var amenitiesNotes: String
-    
+
+    // Connectivity (boolean flags)
+    var hasCellularSignal: Bool
+    var hasWifiAccess: Bool
+    var hasEthernetAccess: Bool
+
+    // Logistics (boolean flags)
+    var has110VOutlet: Bool
+    var hasLoadingDock: Bool
+
     // Note: Relationship removed to avoid circular dependency issues
     // var location: Location?
-    
+
     init(
         footTrafficDaily: Int = 0,
         targetDemographicFit: String = "",
@@ -55,7 +64,12 @@ final class GeneralMetrics: Codable {
         visibilityNotes: String = "",
         securityNotes: String = "",
         parkingTransitNotes: String = "",
-        amenitiesNotes: String = ""
+        amenitiesNotes: String = "",
+        hasCellularSignal: Bool = false,
+        hasWifiAccess: Bool = false,
+        hasEthernetAccess: Bool = false,
+        has110VOutlet: Bool = false,
+        hasLoadingDock: Bool = false
     ) {
         self.id = UUID()
         self.footTrafficDaily = footTrafficDaily
@@ -78,6 +92,11 @@ final class GeneralMetrics: Codable {
         self.securityNotes = securityNotes
         self.parkingTransitNotes = parkingTransitNotes
         self.amenitiesNotes = amenitiesNotes
+        self.hasCellularSignal = hasCellularSignal
+        self.hasWifiAccess = hasWifiAccess
+        self.hasEthernetAccess = hasEthernetAccess
+        self.has110VOutlet = has110VOutlet
+        self.hasLoadingDock = hasLoadingDock
     }
 
     // MARK: - Codable Support
@@ -88,6 +107,7 @@ final class GeneralMetrics: Codable {
         case visibilityRating, securityRating, parkingTransitRating, amenitiesRating
         case footTrafficNotes, targetDemographicNotes, competitionNotes, hostCommissionNotes
         case visibilityNotes, securityNotes, parkingTransitNotes, amenitiesNotes
+        case hasCellularSignal, hasWifiAccess, hasEthernetAccess, has110VOutlet, hasLoadingDock
     }
 
     required init(from decoder: Decoder) throws {
@@ -113,6 +133,12 @@ final class GeneralMetrics: Codable {
         securityNotes = try container.decode(String.self, forKey: .securityNotes)
         parkingTransitNotes = try container.decode(String.self, forKey: .parkingTransitNotes)
         amenitiesNotes = try container.decode(String.self, forKey: .amenitiesNotes)
+        // Use decodeIfPresent with false default for backward-compatibility with existing saved data
+        hasCellularSignal = (try? container.decodeIfPresent(Bool.self, forKey: .hasCellularSignal)) ?? false
+        hasWifiAccess = (try? container.decodeIfPresent(Bool.self, forKey: .hasWifiAccess)) ?? false
+        hasEthernetAccess = (try? container.decodeIfPresent(Bool.self, forKey: .hasEthernetAccess)) ?? false
+        has110VOutlet = (try? container.decodeIfPresent(Bool.self, forKey: .has110VOutlet)) ?? false
+        hasLoadingDock = (try? container.decodeIfPresent(Bool.self, forKey: .hasLoadingDock)) ?? false
     }
 
     func encode(to encoder: Encoder) throws {
@@ -138,6 +164,11 @@ final class GeneralMetrics: Codable {
         try container.encode(securityNotes, forKey: .securityNotes)
         try container.encode(parkingTransitNotes, forKey: .parkingTransitNotes)
         try container.encode(amenitiesNotes, forKey: .amenitiesNotes)
+        try container.encode(hasCellularSignal, forKey: .hasCellularSignal)
+        try container.encode(hasWifiAccess, forKey: .hasWifiAccess)
+        try container.encode(hasEthernetAccess, forKey: .hasEthernetAccess)
+        try container.encode(has110VOutlet, forKey: .has110VOutlet)
+        try container.encode(hasLoadingDock, forKey: .hasLoadingDock)
     }
     
     // Computed foot traffic score based on requirements (updated scale: 1-500)

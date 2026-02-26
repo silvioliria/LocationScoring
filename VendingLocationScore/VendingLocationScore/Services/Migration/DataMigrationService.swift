@@ -45,7 +45,7 @@ class DataMigrationService: ObservableObject {
     }
     
     private func performMigration(from: Int, to: Int, context: ModelContext) async throws {
-        print("🔄 Starting migration from version \(from) to \(to)")
+        DebugLog.log("🔄 Starting migration from version \(from) to \(to)")
         
         var currentVersion = from
         while currentVersion < to {
@@ -53,54 +53,54 @@ class DataMigrationService: ObservableObject {
                 throw MigrationError.migrationPathNotFound(from: currentVersion, to: currentVersion + 1)
             }
             
-            print("🔄 Executing migration: \(migrationPath.description)")
+            DebugLog.log("🔄 Executing migration: \(migrationPath.description)")
             
             do {
                 try await migrationPath.migration(context)
                 currentVersion = migrationPath.toVersion
                 UserDefaults.standard.set(currentVersion, forKey: userDefaultsKey)
-                print("✅ Migration to version \(currentVersion) completed successfully")
+                DebugLog.log("✅ Migration to version \(currentVersion) completed successfully")
             } catch {
-                print("❌ Migration failed: \(error)")
+                DebugLog.log("❌ Migration failed: \(error)")
                 throw MigrationError.migrationFailed(version: currentVersion, error: error)
             }
         }
         
-        print("🎉 All migrations completed successfully")
+        DebugLog.log("🎉 All migrations completed successfully")
     }
     
     // MARK: - Migration Implementations
     
     private func migrateFromV1ToV2(context: ModelContext) async throws {
-        print("🔄 Migrating from V1 to V2: Adding capex field to Financials")
+        DebugLog.log("🔄 Migrating from V1 to V2: Adding capex field to Financials")
         
         do {
             // Fetch all existing Financials entities
             let descriptor = FetchDescriptor<Financials>()
             let allFinancials = try context.fetch(descriptor)
             
-            print("🔄 Found \(allFinancials.count) Financials entities to migrate")
+            DebugLog.log("🔄 Found \(allFinancials.count) Financials entities to migrate")
             
             // Update each entity with default capex value
             for financials in allFinancials {
                 // The capex field should already have a default value from the model
                 // This migration ensures data consistency
-                print("🔄 Migrating Financials entity: \(financials)")
+                DebugLog.log("🔄 Migrating Financials entity: \(financials)")
             }
             
             // Save the context
             try context.save()
-            print("✅ V1 to V2 migration completed successfully")
+            DebugLog.log("✅ V1 to V2 migration completed successfully")
             
         } catch {
-            print("❌ V1 to V2 migration failed: \(error)")
+            DebugLog.log("❌ V1 to V2 migration failed: \(error)")
             throw MigrationError.migrationFailed(version: 1, error: error)
         }
     }
     
     // MARK: - Migration Validation
     func validateMigration(context: ModelContext) async throws -> Bool {
-        print("🔍 Validating migration results...")
+        DebugLog.log("🔍 Validating migration results...")
         
         do {
             // Check if all required fields are present
@@ -112,24 +112,24 @@ class DataMigrationService: ObservableObject {
                 let _ = financials.capex
             }
             
-            print("✅ Migration validation passed")
+            DebugLog.log("✅ Migration validation passed")
             return true
             
         } catch {
-            print("❌ Migration validation failed: \(error)")
+            DebugLog.log("❌ Migration validation failed: \(error)")
             return false
         }
     }
     
     // MARK: - Rollback Support
     func rollbackToVersion(_ version: Int, context: ModelContext) async throws {
-        print("⚠️ Rolling back to version \(version)")
+        DebugLog.log("⚠️ Rolling back to version \(version)")
         
         // This is a simplified rollback - in production you'd want more sophisticated rollback logic
         // For now, we'll just update the stored version
         
         UserDefaults.standard.set(version, forKey: userDefaultsKey)
-        print("✅ Rollback to version \(version) completed")
+        DebugLog.log("✅ Rollback to version \(version) completed")
     }
     
     // MARK: - Migration Status

@@ -61,7 +61,8 @@ class LocationManager {
             LocationType(type: .office),
             LocationType(type: .hospital),
             LocationType(type: .school),
-            LocationType(type: .residential)
+            LocationType(type: .residential),
+            LocationType(type: .industrial)
         ]
     }
     
@@ -86,8 +87,10 @@ class LocationManager {
             location.schoolMetrics = SchoolMetrics(locationType: type)
         case .residential:
             location.residentialMetrics = ResidentialMetrics(locationType: type)
+        case .industrial:
+            location.industrialMetrics = IndustrialMetrics(locationType: type)
         }
-        
+
         return location
     }
     
@@ -101,11 +104,64 @@ class LocationManager {
         
         return location
     }
+
+    /// Creates a sample location with realistic demo data for the given module type. For use by "Create Sample Location" in the UI.
+    func createSampleLocation(type: LocationTypeEnum) -> Location {
+        let (name, address): (String, String) = {
+            switch type {
+            case .office: return ("Sample Office", "123 Business Park Dr")
+            case .hospital: return ("Sample Hospital", "456 Medical Center Way")
+            case .school: return ("Sample School", "789 Education Ave")
+            case .residential: return ("Sample Residential", "100 Home Lane")
+            case .industrial: return ("Sample Industrial", "500 Warehouse District Blvd")
+            }
+        }()
+        let location = createLocation(name: name, address: address, type: type, comment: "Demo data for evaluation")
+        if let general = location.generalMetrics {
+            general.footTrafficDaily = 400
+            general.targetDemographicFit = "Strong fit for target demographic"
+            general.nearbyCompetition = "Low"
+            general.hostCommissionPct = 0.10
+            general.footTrafficRating = 4
+            general.targetDemographicRating = 4
+            general.competitionRating = 4
+            general.visibilityRating = 4
+        }
+        if let financials = location.financials {
+            financials.avgTicket = 3.0
+            financials.days = 30
+            financials.capturePct = 0.04
+            financials.cogs = 1.2
+            financials.variableCosts = 0.2
+            financials.routeVisitCost = 15.0
+            financials.routeVisits = 6
+            financials.commissionPct = 0.10
+        }
+        switch type {
+        case .office:
+            if let office = location.officeMetrics {
+                office.commonAreasRating = 4
+                office.commonAreasNotes = "Great shared spaces"
+                office.hoursAccessRating = 5
+                office.hoursAccessNotes = "24/7 access"
+            }
+        case .industrial:
+            if let industrial = location.industrialMetrics {
+                industrial.shiftWorkerAccessRating = 4
+                industrial.shiftWorkerAccessNotes = "3 shifts, near 24/7 coverage"
+                industrial.employeeCountRating = 3
+                industrial.employeeCountNotes = "Approx. 200 workers across all shifts"
+            }
+        case .hospital, .school, .residential:
+            break
+        }
+        return location
+    }
     
     // MARK: - Quick Setup Data Application
     
     private func applyQuickSetupData(to location: Location, data: [String: Any]) {
-        print("🔍 Applying quick setup data: \(data)")
+        DebugLog.log("🔍 Applying quick setup data: \(data)")
         
         // Apply type-specific metrics directly from the data
         switch location.locationType.type {
@@ -125,9 +181,11 @@ class LocationManager {
             if let residentialMetrics = location.getResidentialMetrics() {
                 applyResidentialMetricsData(residentialMetrics, data: data)
             }
+        case .industrial:
+            break // No quick-setup data for industrial yet
         }
         
-        print("🔍 Quick setup data applied successfully")
+        DebugLog.log("🔍 Quick setup data applied successfully")
     }
     
     private func applyGeneralMetricsData(_ metrics: GeneralMetrics?, data: [String: Any]) {
@@ -168,11 +226,13 @@ class LocationManager {
             if let residentialMetrics = location.getResidentialMetrics() {
                 applyResidentialMetricsData(residentialMetrics, data: data)
             }
+        case .industrial:
+            break // No quick-setup data for industrial yet
         }
     }
     
     private func applyOfficeMetricsData(_ metrics: OfficeMetrics, data: [String: Any]) {
-        print("🔍 Applying office metrics data: \(data)")
+        DebugLog.log("🔍 Applying office metrics data: \(data)")
         
         // Apply office-specific metrics data from the UI
         if let commonAreas = data["commonAreas"] as? String {
@@ -189,7 +249,7 @@ class LocationManager {
             metrics.hoursAccessNotes = buildingHours
         }
         
-        print("🔍 Office metrics applied - Common Areas: \(metrics.commonAreasRating), Hours: \(metrics.hoursAccessRating)")
+        DebugLog.log("🔍 Office metrics applied - Common Areas: \(metrics.commonAreasRating), Hours: \(metrics.hoursAccessRating)")
     }
     
     private func convertStringToRating(_ input: String) -> Int {
@@ -301,6 +361,8 @@ class LocationManager {
             return schoolMetrics.calculateOverallScore()
         } else if let residentialMetrics = location.getResidentialMetrics() {
             return residentialMetrics.calculateOverallScore()
+        } else if let industrialMetrics = location.getIndustrialMetrics() {
+            return industrialMetrics.calculateOverallScore()
         }
         return 0.0
     }
@@ -348,6 +410,8 @@ class LocationManager {
             return schoolMetrics.getRatedMetricCount() >= 1
         } else if let residentialMetrics = location.getResidentialMetrics() {
             return residentialMetrics.getRatedMetricCount() >= 1
+        } else if let industrialMetrics = location.getIndustrialMetrics() {
+            return industrialMetrics.getRatedMetricCount() >= 1
         }
         return false
     }

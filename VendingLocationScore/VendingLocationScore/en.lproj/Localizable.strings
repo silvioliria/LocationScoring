@@ -1,0 +1,6 @@
+/* App is currently English-only. Use these keys for future localization. */
+
+"overview.export_pdf" = "Export PDF";
+"overview.export_csv" = "Export CSV";
+"overview.recommendation" = "Recommendation";
+"app.save_all" = "Save All";

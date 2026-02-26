@@ -5,102 +5,126 @@ struct ResidentialMetricsView: View {
     let location: Location
     let onDataChanged: () -> Void
     @Environment(\.modelContext) private var context
-    
+
     @State private var selectedMetric: ResidentialMetricType?
-    
+
+    private let accentColor: Color = .purple
+
     var body: some View {
-        VStack(spacing: 0) {
-            // Sticky Score Widget at the top
-            CompactResidentialScoreWidget(location: location)
-                .padding(.horizontal, 20)
-                .padding(.top, 10)
-                .padding(.bottom, 5)
-            
-            // Visual separator
-            Divider()
-                .padding(.horizontal, 20)
-            
-            // Scrollable Metrics Sections
+        ZStack {
+            LinearGradient(
+                colors: [Color.purple.opacity(0.05), Color.indigo.opacity(0.02)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea()
+
             ScrollView {
-                VStack(spacing: 20) {
-                    // Add top padding for scrollable content
-                    Color.clear.frame(height: 10)
-                    
+                LazyVStack(spacing: 20) {
                     // Property Metrics Section
-                    MetricsSectionCard(
-                        title: "Property Metrics",
-                        icon: "building.columns",
-                        iconColor: .purple,
-                        content: {
-                            VStack(spacing: 12) {
-                                ResidentialMetricRowView(
+                    CardContainer(accentColor: accentColor) {
+                        VStack(alignment: .leading, spacing: 14) {
+                            ResidentialSectionHeader(
+                                title: "Property Metrics",
+                                icon: "building.columns",
+                                color: accentColor,
+                                score: sectionScore(for: [.unitCount, .occupancyRate, .demographics])
+                            )
+
+                            LazyVStack(spacing: 10) {
+                                ResidentialInlineMetricRow(
                                     title: "Unit Count",
+                                    icon: "building.2",
                                     rating: getMetricRating(for: .unitCount),
                                     notes: getMetricNotes(for: .unitCount),
-                                    onTap: { selectedMetric = .unitCount }
+                                    accentColor: accentColor,
+                                    onRatingChanged: { saveRating(for: .unitCount, rating: $0) },
+                                    onEditNotes: { selectedMetric = .unitCount }
                                 )
-                                
-                                ResidentialMetricRowView(
+
+                                ResidentialInlineMetricRow(
                                     title: "Occupancy Rate",
+                                    icon: "person.3",
                                     rating: getMetricRating(for: .occupancyRate),
                                     notes: getMetricNotes(for: .occupancyRate),
-                                    onTap: { selectedMetric = .occupancyRate }
+                                    accentColor: accentColor,
+                                    onRatingChanged: { saveRating(for: .occupancyRate, rating: $0) },
+                                    onEditNotes: { selectedMetric = .occupancyRate }
                                 )
-                                
-                                ResidentialMetricRowView(
+
+                                ResidentialInlineMetricRow(
                                     title: "Demographics",
+                                    icon: "person.2",
                                     rating: getMetricRating(for: .demographics),
                                     notes: getMetricNotes(for: .demographics),
-                                    onTap: { selectedMetric = .demographics }
+                                    accentColor: accentColor,
+                                    onRatingChanged: { saveRating(for: .demographics, rating: $0) },
+                                    onEditNotes: { selectedMetric = .demographics }
                                 )
                             }
                         }
-                    )
-                    
+                    }
+
                     // Service & Access Section
-                    MetricsSectionCard(
-                        title: "Service & Access",
-                        icon: "door.right.hand.open",
-                        iconColor: .purple,
-                        content: {
-                            VStack(spacing: 12) {
-                                ResidentialMetricRowView(
+                    CardContainer(accentColor: accentColor) {
+                        VStack(alignment: .leading, spacing: 14) {
+                            ResidentialSectionHeader(
+                                title: "Service & Access",
+                                icon: "door.right.hand.open",
+                                color: accentColor,
+                                score: sectionScore(for: [.foodService, .vendingRestrictions, .hoursOfOperation, .buildingLayout])
+                            )
+
+                            LazyVStack(spacing: 10) {
+                                ResidentialInlineMetricRow(
                                     title: "Food Service",
+                                    icon: "fork.knife",
                                     rating: getMetricRating(for: .foodService),
                                     notes: getMetricNotes(for: .foodService),
-                                    onTap: { selectedMetric = .foodService }
+                                    accentColor: accentColor,
+                                    onRatingChanged: { saveRating(for: .foodService, rating: $0) },
+                                    onEditNotes: { selectedMetric = .foodService }
                                 )
-                                
-                                ResidentialMetricRowView(
+
+                                ResidentialInlineMetricRow(
                                     title: "Vending Restrictions",
+                                    icon: "exclamationmark.triangle",
                                     rating: getMetricRating(for: .vendingRestrictions),
                                     notes: getMetricNotes(for: .vendingRestrictions),
-                                    onTap: { selectedMetric = .vendingRestrictions }
+                                    accentColor: accentColor,
+                                    onRatingChanged: { saveRating(for: .vendingRestrictions, rating: $0) },
+                                    onEditNotes: { selectedMetric = .vendingRestrictions }
                                 )
-                                
-                                ResidentialMetricRowView(
+
+                                ResidentialInlineMetricRow(
                                     title: "Hours of Operation",
+                                    icon: "clock",
                                     rating: getMetricRating(for: .hoursOfOperation),
                                     notes: getMetricNotes(for: .hoursOfOperation),
-                                    onTap: { selectedMetric = .hoursOfOperation }
+                                    accentColor: accentColor,
+                                    onRatingChanged: { saveRating(for: .hoursOfOperation, rating: $0) },
+                                    onEditNotes: { selectedMetric = .hoursOfOperation }
                                 )
-                                
-                                ResidentialMetricRowView(
+
+                                ResidentialInlineMetricRow(
                                     title: "Building Layout",
+                                    icon: "square.grid.3x3",
                                     rating: getMetricRating(for: .buildingLayout),
                                     notes: getMetricNotes(for: .buildingLayout),
-                                    onTap: { selectedMetric = .buildingLayout }
+                                    accentColor: accentColor,
+                                    onRatingChanged: { saveRating(for: .buildingLayout, rating: $0) },
+                                    onEditNotes: { selectedMetric = .buildingLayout }
                                 )
                             }
                         }
-                    )
+                    }
+
+                    Spacer(minLength: 20)
                 }
-                .padding(.horizontal)
+                .padding(.horizontal, 16)
                 .padding(.top, 16)
-                .padding(.bottom, 32)
             }
         }
-        .background(Color(.systemGroupedBackground))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $selectedMetric) { metricType in
             ModuleMetricDetailView(
@@ -110,163 +134,193 @@ struct ResidentialMetricsView: View {
             )
         }
     }
-    
-    private func getMetricRating(for metric: ResidentialMetricType) -> Int {
-        // Get rating from new architecture
-        if let residentialMetrics = location.residentialMetrics {
-            switch metric {
-            case .unitCount: return residentialMetrics.unitCountRating
-            case .occupancyRate: return residentialMetrics.occupancyRateRating
-            case .demographics: return residentialMetrics.demographicRating
-            case .foodService: return residentialMetrics.foodServiceRating
-            case .vendingRestrictions: return residentialMetrics.vendingRestrictionsRating
-            case .hoursOfOperation: return residentialMetrics.hoursOfOperationRating
-            case .buildingLayout: return residentialMetrics.buildingLayoutRating
-            }
-        }
-        return 0
+
+    // MARK: - Helpers
+
+    private func sectionScore(for metrics: [ResidentialMetricType]) -> Double {
+        let ratings = metrics.map { getMetricRating(for: $0) }.filter { $0 > 0 }
+        guard !ratings.isEmpty else { return 0.0 }
+        return Double(ratings.reduce(0, +)) / Double(ratings.count)
     }
-    
-    private func getMetricNotes(for metric: ResidentialMetricType) -> String {
-        // Get notes from new architecture
-        if let residentialMetrics = location.residentialMetrics {
-            switch metric {
-            case .unitCount: return residentialMetrics.unitCountNotes
-            case .occupancyRate: return residentialMetrics.occupancyRateNotes
-            case .demographics: return residentialMetrics.demographicNotes
-            case .foodService: return residentialMetrics.foodServiceNotes
-            case .vendingRestrictions: return residentialMetrics.vendingRestrictionsNotes
-            case .hoursOfOperation: return residentialMetrics.hoursOfOperationNotes
-            case .buildingLayout: return residentialMetrics.buildingLayoutNotes
-            }
+
+    private func saveRating(for metric: ResidentialMetricType, rating: Int) {
+        guard let residentialMetrics = location.residentialMetrics else { return }
+        residentialMetrics.updateMetric(metricType: metric, rating: rating, notes: getMetricNotes(for: metric))
+        try? context.save()
+        onDataChanged()
+    }
+
+    private func getMetricRating(for metric: ResidentialMetricType) -> Int {
+        guard let m = location.residentialMetrics else { return 0 }
+        switch metric {
+        case .unitCount: return m.unitCountRating
+        case .occupancyRate: return m.occupancyRateRating
+        case .demographics: return m.demographicRating
+        case .foodService: return m.foodServiceRating
+        case .vendingRestrictions: return m.vendingRestrictionsRating
+        case .hoursOfOperation: return m.hoursOfOperationRating
+        case .buildingLayout: return m.buildingLayoutRating
         }
-        return ""
+    }
+
+    private func getMetricNotes(for metric: ResidentialMetricType) -> String {
+        guard let m = location.residentialMetrics else { return "" }
+        switch metric {
+        case .unitCount: return m.unitCountNotes
+        case .occupancyRate: return m.occupancyRateNotes
+        case .demographics: return m.demographicNotes
+        case .foodService: return m.foodServiceNotes
+        case .vendingRestrictions: return m.vendingRestrictionsNotes
+        case .hoursOfOperation: return m.hoursOfOperationNotes
+        case .buildingLayout: return m.buildingLayoutNotes
+        }
     }
 }
 
-// Simple metric row view to match clean design
-struct ResidentialMetricRowView: View {
+// MARK: - Section Header (mirrors CategoryHeader in CentralizedMetricsView)
+
+private struct ResidentialSectionHeader: View {
     let title: String
+    let icon: String
+    let color: Color
+    let score: Double
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ZStack {
+                LinearGradient(
+                    gradient: Gradient(colors: [color, color.opacity(0.72)]),
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .frame(width: 34, height: 34)
+
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(.white)
+            }
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.headline)
+                    .fontWeight(.semibold)
+
+                if score > 0 {
+                    Text(String(format: "%.1f/5.0", score))
+                        .font(.subheadline)
+                        .foregroundColor(color)
+                } else {
+                    Text("Not rated")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+            }
+
+            Spacer()
+
+            if score > 0 {
+                ReusableGaugeView(
+                    score: score,
+                    maxScore: 5.0,
+                    size: .xsmall,
+                    showBackground: false,
+                    animate: false
+                )
+            }
+        }
+    }
+}
+
+// MARK: - Inline Metric Row (mirrors MetricRowCard in CentralizedMetricsView)
+
+private struct ResidentialInlineMetricRow: View {
+    let title: String
+    let icon: String
     let rating: Int
     let notes: String
-    let onTap: () -> Void
-    
+    let accentColor: Color
+    let onRatingChanged: (Int) -> Void
+    let onEditNotes: () -> Void
+
     var body: some View {
-        Button(action: onTap) {
-            HStack {
-                Image(systemName: getIconForMetric(title))
-                    .foregroundColor(.blue)
-                    .font(.system(size: 16, weight: .medium))
-                    .frame(width: 24, height: 24)
-                
-                VStack(alignment: .leading, spacing: 4) {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Image(systemName: icon)
+                        .foregroundColor(accentColor)
+                        .font(.system(size: 14, weight: .medium))
+                        .frame(width: 20, height: 20)
+
                     Text(title)
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.subheadline)
+                        .fontWeight(.medium)
                         .foregroundColor(.primary)
-                    
-                    if rating == 0 {
-                        Text("Not Rated")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    } else {
-                        HStack(spacing: 2) {
-                            ForEach(1...5, id: \.self) { star in
-                                Image(systemName: star <= rating ? "star.fill" : "star")
-                                    .foregroundColor(star <= rating ? .yellow : Color(.systemGray4))
-                                    .font(.system(size: 12))
+                }
+
+                HStack(spacing: 6) {
+                    ForEach(1...5, id: \.self) { star in
+                        Button {
+                            withAnimation(.spring(response: 0.2, dampingFraction: 0.7)) {
+                                onRatingChanged(star)
                             }
+                        } label: {
+                            Image(systemName: star <= rating ? "star.fill" : "star")
+                                .foregroundColor(star <= rating ? accentColor : Color(.systemGray4))
+                                .font(.system(size: 22))
                         }
-                    }
-                    
-                    if !notes.isEmpty {
-                        Text(notes)
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .lineLimit(2)
+                        .buttonStyle(PlainButtonStyle())
                     }
                 }
-                
-                Spacer()
-                
-                Image(systemName: "chevron.right")
-                    .foregroundColor(.secondary)
-                    .font(.system(size: 12, weight: .medium))
+
+                if !notes.isEmpty {
+                    Text(notes)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .lineLimit(2)
+                } else {
+                    Text(rating > 0 ? ratingDescription(for: rating) : "Tap a star to rate")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
             }
-            .padding(.vertical, 12)
-            .padding(.horizontal, 16)
-            .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+
+            Spacer()
+
+            Button(action: onEditNotes) {
+                Image(systemName: "square.and.pencil")
+                    .foregroundColor(.secondary)
+                    .font(.system(size: 16))
+            }
+            .buttonStyle(PlainButtonStyle())
         }
-        .buttonStyle(PlainButtonStyle())
+        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color(.secondarySystemGroupedBackground))
+        )
     }
-    
-    private func getIconForMetric(_ title: String) -> String {
-        switch title {
-        case "Unit Count": return "building.columns"
-        case "Occupancy Rate": return "person.3"
-        case "Demographics": return "person.2"
-        case "Food Service": return "fork.knife"
-        case "Vending Restrictions": return "exclamationmark.triangle"
-        case "Hours of Operation": return "clock"
-        case "Building Layout": return "square.grid.3x3"
-        default: return "star"
+
+    private func ratingDescription(for rating: Int) -> String {
+        switch rating {
+        case 1: return "Poor"
+        case 2: return "Below Average"
+        case 3: return "Average"
+        case 4: return "Good"
+        case 5: return "Excellent"
+        default: return ""
         }
     }
 }
 
-// MARK: - Compact Residential Score Widget
-struct CompactResidentialScoreWidget: View {
-    let location: Location
-    
-    private var overallScore: Double {
-        location.getResidentialMetrics()?.calculateOverallScore() ?? 0.0
-    }
-    
-    var body: some View {
-                        VStack(spacing: 12) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Metrics Score")
-                                .font(.headline)
-                                .fontWeight(.semibold)
-                            
-                            if overallScore > 0 {
-                                Text("Based on rated metrics")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            } else {
-                                Text("Rate at least 3 metrics")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-                        
-                        Spacer()
-                        
-                        ReusableGaugeView(
-                            score: overallScore,
-                            maxScore: 5.0,
-                            size: .small,
-                            showBackground: true,
-                            animate: true
-                        )
-                    }
-                }
-                .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.secondarySystemGroupedBackground))
-                .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
-        )
-    }
-}
+// MARK: - Preview
 
 struct ResidentialMetricsView_Previews: PreviewProvider {
     static var previews: some View {
-        // Temporarily simplified preview without SwiftData
         let locationType = LocationType(type: .residential)
         let location = Location(name: "Sample Residential", address: "123 Home St", comment: "Test residential location", locationType: locationType)
-        
+
         return ResidentialMetricsView(location: location, onDataChanged: {})
     }
 }

@@ -20,7 +20,7 @@ final class Location {
             // If somehow ID is the default UUID or empty, generate a new one
             let newId = UUID()
             id = newId
-            print("⚠️ Generated new ID for location: \(name)")
+            DebugLog.log("⚠️ Generated new ID for location: \(name)")
             return newId
         }
         return id
@@ -41,6 +41,7 @@ final class Location {
     var hospitalMetrics: HospitalMetrics?
     var schoolMetrics: SchoolMetrics?
     var residentialMetrics: ResidentialMetrics?
+    var industrialMetrics: IndustrialMetrics?
     
     // MARK: - Score Caching
     private var _cachedOverallScore: Double?
@@ -83,9 +84,7 @@ final class Location {
     func getOfficeMetrics() -> OfficeMetrics? {
         // Initialize office metrics if missing (for existing locations)
         if officeMetrics == nil && locationType.type == .office {
-            if AppConfig.isDebugMode {
-                print("🔧 Initializing OfficeMetrics for location: \(name)")
-            }
+            DebugLog.log("🔧 Initializing OfficeMetrics for location: \(name)")
             officeMetrics = OfficeMetrics(locationType: locationType.type)
         }
         return officeMetrics
@@ -94,9 +93,7 @@ final class Location {
     func getHospitalMetrics() -> HospitalMetrics? {
         // Initialize hospital metrics if missing (for existing locations)
         if hospitalMetrics == nil && locationType.type == .hospital {
-            if AppConfig.isDebugMode {
-                print("🔧 Initializing HospitalMetrics for location: \(name)")
-            }
+            DebugLog.log("🔧 Initializing HospitalMetrics for location: \(name)")
             hospitalMetrics = HospitalMetrics(locationType: locationType.type)
         }
         return hospitalMetrics
@@ -105,9 +102,7 @@ final class Location {
     func getSchoolMetrics() -> SchoolMetrics? {
         // Initialize school metrics if missing (for existing locations)
         if schoolMetrics == nil && locationType.type == .school {
-            if AppConfig.isDebugMode {
-                print("🔧 Initializing SchoolMetrics for location: \(name)")
-            }
+            DebugLog.log("🔧 Initializing SchoolMetrics for location: \(name)")
             schoolMetrics = SchoolMetrics(locationType: locationType.type)
         }
         return schoolMetrics
@@ -116,20 +111,25 @@ final class Location {
     func getResidentialMetrics() -> ResidentialMetrics? {
         // Initialize residential metrics if missing (for existing locations)
         if residentialMetrics == nil && locationType.type == .residential {
-            if AppConfig.isDebugMode {
-                print("🔧 Initializing ResidentialMetrics for location: \(name)")
-            }
+            DebugLog.log("🔧 Initializing ResidentialMetrics for location: \(name)")
             residentialMetrics = ResidentialMetrics(locationType: locationType.type)
         }
         return residentialMetrics
     }
-    
+
+    func getIndustrialMetrics() -> IndustrialMetrics? {
+        // Initialize industrial metrics if missing (for existing locations)
+        if industrialMetrics == nil && locationType.type == .industrial {
+            DebugLog.log("🔧 Initializing IndustrialMetrics for location: \(name)")
+            industrialMetrics = IndustrialMetrics(locationType: locationType.type)
+        }
+        return industrialMetrics
+    }
+
     func getGeneralMetrics() -> GeneralMetrics? {
         // Initialize general metrics if missing (for existing locations)
         if generalMetrics == nil {
-            if AppConfig.isDebugMode {
-                print("🔧 Initializing GeneralMetrics for location: \(name)")
-            }
+            DebugLog.log("🔧 Initializing GeneralMetrics for location: \(name)")
             generalMetrics = GeneralMetrics()
         }
         return generalMetrics
@@ -138,9 +138,7 @@ final class Location {
     func getFinancials() -> Financials? {
         // Initialize financials if missing (for existing locations)
         if financials == nil {
-            if AppConfig.isDebugMode {
-                print("🔧 Initializing Financials for location: \(name)")
-            }
+            DebugLog.log("🔧 Initializing Financials for location: \(name)")
             financials = Financials()
         }
         return financials
@@ -149,9 +147,7 @@ final class Location {
     func getScorecard() -> Scorecard? {
         // Initialize scorecard if missing (for existing locations)
         if scorecard == nil {
-            if AppConfig.isDebugMode {
-                print("🔧 Initializing Scorecard for location: \(name)")
-            }
+            DebugLog.log("🔧 Initializing Scorecard for location: \(name)")
             scorecard = Scorecard()
         }
         return scorecard
@@ -163,15 +159,11 @@ final class Location {
     func calculateOverallScore() -> Double {
         // Check if we have a valid cached score
         if isScoreCacheValid, let cachedScore = _cachedOverallScore {
-            if AppConfig.isDebugMode {
-                print("⚡ Using cached score for location: \(name) - Score: \(cachedScore)")
-            }
+                DebugLog.log("⚡ Using cached score for location: \(name) - Score: \(cachedScore)")
             return cachedScore
         }
         
-        if AppConfig.isDebugMode {
-            print("🔄 Calculating score for location: \(name)")
-        }
+        DebugLog.log("🔄 Calculating score for location: \(name)")
         
         // Calculate and cache the new score safely
         let newScore = calculateOverallScoreInternal()
@@ -183,9 +175,7 @@ final class Location {
         _cachedOverallScore = validScore
         _lastScoreCalculation = Date()
         
-        if AppConfig.isDebugMode {
-            print("✅ Score calculated and cached for location: \(name) - Score: \(validScore)")
-        }
+        DebugLog.log("✅ Score calculated and cached for location: \(name) - Score: \(validScore)")
         
         return validScore
     }
@@ -207,6 +197,8 @@ final class Location {
             moduleScore = schoolMetrics?.calculateOverallScore() ?? 0.0
         case .residential:
             moduleScore = residentialMetrics?.calculateOverallScore() ?? 0.0
+        case .industrial:
+            moduleScore = industrialMetrics?.calculateOverallScore() ?? 0.0
         }
         
         // Use the proper weighted scoring method for general metrics
@@ -284,6 +276,9 @@ final class Location {
         case .residential:
             guard let residentialMetrics = residentialMetrics else { return 0.0 }
             return residentialMetrics.calculateOverallScore()
+        case .industrial:
+            guard let industrialMetrics = industrialMetrics else { return 0.0 }
+            return industrialMetrics.calculateOverallScore()
         }
     }
     
@@ -325,6 +320,9 @@ final class Location {
         case .residential:
             guard let residentialMetrics = residentialMetrics else { return false }
             return residentialMetrics.getRatedMetricCount() > 0
+        case .industrial:
+            guard let industrialMetrics = industrialMetrics else { return false }
+            return industrialMetrics.getRatedMetricCount() > 0
         }
     }
     
@@ -348,15 +346,16 @@ final class Location {
     
     /// Checks if any metrics have been initialized (for performance monitoring)
     var hasInitializedMetrics: Bool {
-        return generalMetrics != nil || 
-               officeMetrics != nil || 
-               hospitalMetrics != nil || 
-               schoolMetrics != nil || 
+        return generalMetrics != nil ||
+               officeMetrics != nil ||
+               hospitalMetrics != nil ||
+               schoolMetrics != nil ||
                residentialMetrics != nil ||
+               industrialMetrics != nil ||
                financials != nil ||
                scorecard != nil
     }
-    
+
     /// Gets the count of initialized metrics (for debugging)
     var initializedMetricsCount: Int {
         var count = 0
@@ -365,6 +364,7 @@ final class Location {
         if hospitalMetrics != nil { count += 1 }
         if schoolMetrics != nil { count += 1 }
         if residentialMetrics != nil { count += 1 }
+        if industrialMetrics != nil { count += 1 }
         if financials != nil { count += 1 }
         if scorecard != nil { count += 1 }
         return count
@@ -431,6 +431,7 @@ enum LocationModule: String, CaseIterable, Codable {
     case hospital = "hospital"
     case school = "school"
     case residential = "residential"
+    case industrial = "industrial"
 
     var displayName: String {
         switch self {
@@ -438,6 +439,7 @@ enum LocationModule: String, CaseIterable, Codable {
         case .hospital: return "Hospital"
         case .school: return "School"
         case .residential: return "Residential"
+        case .industrial: return "Industrial"
         }
     }
 
@@ -447,6 +449,7 @@ enum LocationModule: String, CaseIterable, Codable {
         case .hospital: return "cross.case"
         case .school: return "graduationcap"
         case .residential: return "house"
+        case .industrial: return "gearshape.2"
         }
     }
 
@@ -456,6 +459,7 @@ enum LocationModule: String, CaseIterable, Codable {
         case .hospital: return "red"
         case .school: return "green"
         case .residential: return "purple"
+        case .industrial: return "gray"
         }
     }
 
@@ -465,6 +469,7 @@ enum LocationModule: String, CaseIterable, Codable {
         case .hospital: return .hospital
         case .school: return .school
         case .residential: return .residential
+        case .industrial: return .industrial
         }
     }
 }

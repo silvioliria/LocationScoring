@@ -42,6 +42,7 @@ struct LocationView: View {
                     showingEditSheet = true
                 }
                 .foregroundColor(.blue)
+                .accessibilityIdentifier("location_edit")
             }
         }
         .sheet(isPresented: $showingEditSheet) {
@@ -55,69 +56,65 @@ struct LocationHeaderView: View {
     let location: Location
     
     var body: some View {
-        VStack(spacing: 16) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(location.name)
-                        .font(.title)
-                        .fontWeight(.bold)
+        CardContainer {
+            VStack(spacing: 16) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(location.name)
+                            .font(.title)
+                            .fontWeight(.bold)
+                        
+                        Text(location.address)
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                    }
                     
-                    Text(location.address)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                    Spacer()
+                    
+                    // Location Type Badge
+                    HStack(spacing: 6) {
+                        Image(systemName: location.locationType.type.icon)
+                            .foregroundColor(.white)
+                            .font(.system(size: 14, weight: .medium))
+                        
+                        Text(location.locationType.type.displayName)
+                            .font(.caption)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.white)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(
+                        RoundedRectangle(cornerRadius: 16)
+                            .fill(Color.blue)
+                    )
                 }
                 
-                Spacer()
-                
-                // Location Type Badge
-                HStack(spacing: 6) {
-                    Image(systemName: location.locationType.type.icon)
-                        .foregroundColor(.white)
-                        .font(.system(size: 14, weight: .medium))
+                // Quick Stats Row
+                HStack(spacing: 20) {
+                    QuickStatView(
+                        title: "Score",
+                        value: String(format: "%.1f", location.calculateOverallScore()),
+                        icon: "star.fill",
+                        color: .orange
+                    )
                     
-                    Text(location.locationType.type.displayName)
-                        .font(.caption)
-                        .fontWeight(.semibold)
-                        .foregroundColor(.white)
+                    QuickStatView(
+                        title: "Metrics",
+                        value: "Available",
+                        icon: "chart.bar.xaxis",
+                        color: .blue
+                    )
+                    
+                    QuickStatView(
+                        title: "Status",
+                        value: "Active",
+                        icon: "checkmark.circle",
+                        color: .green
+                    )
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(
-                    RoundedRectangle(cornerRadius: 16)
-                        .fill(Color.blue)
-                )
-            }
-            
-            // Quick Stats Row
-            HStack(spacing: 20) {
-                QuickStatView(
-                    title: "Score",
-                    value: String(format: "%.1f", location.calculateOverallScore()),
-                    icon: "star.fill",
-                    color: .orange
-                )
-                
-                QuickStatView(
-                    title: "Metrics",
-                    value: "Available",
-                    icon: "chart.bar.xaxis",
-                    color: .blue
-                )
-                
-                QuickStatView(
-                    title: "Status",
-                    value: "Active",
-                    icon: "checkmark.circle",
-                    color: .green
-                )
             }
         }
-        .padding(20)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.secondarySystemGroupedBackground))
-                .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
-        )
     }
 }
 
@@ -152,7 +149,7 @@ struct LocationInfoSection<Content: View>: View {
     let icon: String
     let iconColor: Color
     let content: Content
-    
+
     init(
         title: String,
         icon: String,
@@ -164,37 +161,49 @@ struct LocationInfoSection<Content: View>: View {
         self.iconColor = iconColor
         self.content = content()
     }
-    
+
     var body: some View {
-        VStack(spacing: 0) {
-            // Section Header
-            HStack {
-                Image(systemName: icon)
-                    .foregroundColor(iconColor)
-                    .font(.title2)
-                    .frame(width: 24)
-                
+        VStack(alignment: .leading, spacing: 14) {
+            // Section header — gradient badge matching Financials tile
+            HStack(spacing: 10) {
+                ZStack {
+                    LinearGradient(
+                        gradient: Gradient(colors: [iconColor, iconColor.opacity(0.72)]),
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .frame(width: 34, height: 34)
+
+                    Image(systemName: icon)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(.white)
+                }
+
                 Text(title)
-                    .font(.title2)
-                    .fontWeight(.bold)
+                    .font(.headline)
+                    .fontWeight(.semibold)
                     .foregroundColor(.primary)
-                
+
                 Spacer()
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-            .background(
-                Color(.systemBackground)
-                    .shadow(color: .black.opacity(0.1), radius: 2, x: 0, y: 1)
-            )
-            
+            .padding(.horizontal, 16)
+            .padding(.top, 16)
+
             // Section Content
             content
-                .padding(20)
-                .background(Color(.systemBackground))
+                .padding(.horizontal, 16)
+                .padding(.bottom, 16)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .shadow(color: .black.opacity(0.05), radius: 1, x: 0, y: 1)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color(.systemBackground))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(iconColor.opacity(0.12), lineWidth: 1)
+        )
+        .shadow(color: iconColor.opacity(0.07), radius: 10, x: 0, y: 3)
     }
 }
 
@@ -320,7 +329,7 @@ struct LocationEditView: View {
                             ) { selectedAddress, coordinates in
                                 // Optional: Store coordinates for future use
                                 if let coords = coordinates {
-                                    print("Selected address coordinates: \(coords.latitude), \(coords.longitude)")
+                                    DebugLog.log("Selected address coordinates: \(coords.latitude), \(coords.longitude)")
                                 }
                                 validateAddress()
                             }
@@ -351,6 +360,7 @@ struct LocationEditView: View {
                                             checkForChanges()
                                         }
                                     )
+                                    .accessibilityIdentifier("type_\(locationType.rawValue)")
                                 }
                             }
                         }
@@ -435,6 +445,7 @@ struct LocationEditView: View {
                         }
                     }
                     .fontWeight(.semibold)
+                    .accessibilityIdentifier("edit_save")
                     .disabled(!hasChanges || isSaving || !isFormValid)
                 }
             }
@@ -561,6 +572,8 @@ struct LocationEditView: View {
             // Save using data service
             try await dataService.updateLocation(location)
             
+            await MainActor.run { HapticHelper.saveSuccess() }
+            
             // Notify parent view
             onDataChanged()
             
@@ -674,3 +687,4 @@ struct LocationView_Previews: PreviewProvider {
         return LocationView(location: location, onDataChanged: {})
     }
 }
+

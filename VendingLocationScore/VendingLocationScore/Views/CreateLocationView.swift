@@ -157,6 +157,7 @@ struct CreateLocationView: View {
                     TextField("Enter location name", text: $name)
                         .textFieldStyle(.roundedBorder)
                         .onChange(of: name) { validateName() }
+                        .accessibilityIdentifier("create_location_name")
                     
                     if let nameError = nameError {
                         Text(nameError)
@@ -176,10 +177,11 @@ struct CreateLocationView: View {
                     ) { selectedAddress, coordinates in
                         // Optional: Store coordinates for future use
                         if let coords = coordinates {
-                            print("Selected address coordinates: \(coords.latitude), \(coords.longitude)")
+                            DebugLog.log("Selected address coordinates: \(coords.latitude), \(coords.longitude)")
                         }
                         validateAddress()
                     }
+                    .accessibilityIdentifier("create_location_address")
                     
                     if let addressError = addressError {
                         Text(addressError)
@@ -227,6 +229,7 @@ struct CreateLocationView: View {
                                 validateModuleSelection()
                             }
                         )
+                        .accessibilityIdentifier("module_\(locationType.rawValue)")
                     }
                 }
             }
@@ -322,6 +325,7 @@ struct CreateLocationView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(!canProceedToNext)
+                    .accessibilityIdentifier("create_next")
                 } else {
                     Button("Create Location") {
                         Task {
@@ -330,6 +334,7 @@ struct CreateLocationView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(!canProceedToNext || isCreating)
+                    .accessibilityIdentifier("create_location_submit")
                 }
             }
             .padding(.horizontal, 24)
@@ -410,9 +415,9 @@ struct CreateLocationView: View {
         isCreating = true
         
         do {
-            print("🔍 Creating location with name: '\(name)', address: '\(address)', type: \(selectedLocationType)")
-            print("🔍 ModelContext: \(modelContext)")
-            print("🔍 DataService type: \(type(of: dataService))")
+            DebugLog.log("🔍 Creating location with name: '\(name)', address: '\(address)', type: \(selectedLocationType)")
+            DebugLog.log("🔍 ModelContext: \(modelContext)")
+            DebugLog.log("🔍 DataService type: \(type(of: dataService))")
             
             // Validate required fields
             guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -427,7 +432,9 @@ struct CreateLocationView: View {
                 comment: comment.isEmpty ? nil : comment,
                 locationType: selectedLocationType
             )
-            print("🔍 Location saved successfully!")
+            DebugLog.log("🔍 Location saved successfully!")
+            
+            await MainActor.run { HapticHelper.saveSuccess() }
             
             // Call the callback to notify parent view
             onLocationCreated(savedLocation)
@@ -435,7 +442,7 @@ struct CreateLocationView: View {
             // Return to the previous view
             dismiss()
         } catch {
-            print("🔍 Error creating location: \(error)")
+            DebugLog.log("🔍 Error creating location: \(error)")
             await MainActor.run {
                 errorMessage = "Failed to create location: \(error.localizedDescription)"
                 showError = true
@@ -515,24 +522,27 @@ struct ModuleSelectionCard: View {
         case .hospital: return "cross.case"
         case .school: return "graduationcap"
         case .residential: return "house"
+        case .industrial: return "gearshape.2"
         }
     }
-    
+
     private var moduleColor: Color {
         switch locationType {
         case .office: return .blue
         case .hospital: return .red
         case .school: return .green
         case .residential: return .purple
+        case .industrial: return .gray
         }
     }
-    
+
     private var moduleDescription: String {
         switch locationType {
         case .office: return "Corporate buildings, coworking spaces"
         case .hospital: return "Medical facilities, clinics"
         case .school: return "Educational institutions"
         case .residential: return "Apartments, condos, homes"
+        case .industrial: return "Warehouses, factories, plants"
         }
     }
 }
@@ -540,10 +550,15 @@ struct ModuleSelectionCard: View {
 
 
 #Preview {
-    let context = try! ModelContainer(for: Location.self, LocationType.self, OfficeMetrics.self, GeneralMetrics.self, Financials.self, Scorecard.self, User.self, MetricDefinition.self, MetricInstance.self, LocationMetrics.self).mainContext
-    
-    CreateLocationView(
-        onLocationCreated: { _ in },
-        modelContext: context
-    )
+    Group {
+        if let container = PreviewModelContainer.make() {
+            CreateLocationView(
+                onLocationCreated: { _ in },
+                modelContext: container.mainContext
+            )
+            .modelContainer(container)
+        } else {
+            Text("Preview unavailable")
+        }
+    }
 }

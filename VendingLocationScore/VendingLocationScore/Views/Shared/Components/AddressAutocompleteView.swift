@@ -3,7 +3,7 @@ import MapKit
 import CoreLocation
 
 // MARK: - Address Suggestion Model
-struct AddressSuggestion: Identifiable {
+struct AddressSuggestion: Identifiable, Hashable, Equatable {
     let id = UUID()
     let title: String
     let subtitle: String
@@ -74,9 +74,9 @@ struct AddressAutocompleteView: View {
             HStack {
                 TextField(placeholder, text: $searchText)
                     .textFieldStyle(.roundedBorder)
-                    .onChange(of: searchText) {
-                        address = searchText
-                        performSearch(query: searchText)
+                    .onChange(of: searchText) { _, newValue in
+                        address = newValue
+                        performSearch(query: newValue)
                     }
                     .onTapGesture {
                         showSuggestions = true
@@ -191,7 +191,7 @@ struct AddressAutocompleteView: View {
                 isSearching = false
                 
                 if let error = error {
-                    print("Address search error: \(error.localizedDescription)")
+                    DebugLog.log("Address search error: \(error.localizedDescription)")
                     searchResults = []
                 } else {
                     searchResults = response?.mapItems.compactMap { item in
@@ -340,9 +340,9 @@ struct AddressAutocompleteView_Previews: PreviewProvider {
                 address: $sampleAddress,
                 placeholder: "Enter your address"
             ) { selectedAddress, coordinates in
-                print("Selected: \(selectedAddress)")
+                DebugLog.log("Selected: \(selectedAddress)")
                 if let coords = coordinates {
-                    print("Coordinates: \(coords.latitude), \(coords.longitude)")
+                    DebugLog.log("Coordinates: \(coords.latitude), \(coords.longitude)")
                 }
             }
             

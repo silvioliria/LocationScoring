@@ -98,11 +98,11 @@ extension EmptyStateView {
 #Preview {
     VStack(spacing: 20) {
         EmptyStateView.locationsEmptyState {
-            print("Create Location tapped")
+            DebugLog.log("Create Location tapped")
         }
         
         EmptyStateView.metricsEmptyState {
-            print("Add Metrics tapped")
+            DebugLog.log("Add Metrics tapped")
         }
         
         EmptyStateView.searchEmptyState(query: "Office")

@@ -78,19 +78,22 @@ struct GeneralMetricsHeaderView: View {
 
 struct GeneralMetricsHeaderView_Previews: PreviewProvider {
     static var previews: some View {
-        let context = try! ModelContainer(for: Location.self, LocationType.self, OfficeMetrics.self, GeneralMetrics.self, Financials.self, Scorecard.self, User.self, MetricDefinition.self, MetricInstance.self, LocationMetrics.self).mainContext
-        
+        if let (container, location) = makePreviewData() {
+            GeneralMetricsHeaderView(location: location)
+                .modelContainer(container)
+                .environmentObject(SharedModelContext.shared)
+        } else {
+            Text("Preview unavailable")
+        }
+    }
+
+    private static func makePreviewData() -> (ModelContainer, Location)? {
+        guard let container = PreviewModelContainer.make() else { return nil }
+        let context = container.mainContext
         let locationType = LocationType(type: .office)
         let location = Location(name: "Sample Office", address: "123 Main St", comment: "Test location", locationType: locationType)
-        
-        // Set up the location
-        let generalMetrics = GeneralMetrics()
-        location.generalMetrics = generalMetrics
-        
-        // Insert into context
+        location.generalMetrics = GeneralMetrics()
         context.insert(location)
-        
-        return GeneralMetricsHeaderView(location: location)
-            .environmentObject(SharedModelContext.shared)
+        return (container, location)
     }
 }

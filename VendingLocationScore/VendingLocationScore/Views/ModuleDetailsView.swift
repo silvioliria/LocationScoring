@@ -44,20 +44,24 @@ struct ModuleDetailsView: View {
 
 struct ModuleDetailsView_Previews: PreviewProvider {
     static var previews: some View {
-        let context = try! ModelContainer(for: Location.self, LocationType.self, OfficeMetrics.self, GeneralMetrics.self, Financials.self, Scorecard.self, User.self, MetricDefinition.self, MetricInstance.self, LocationMetrics.self).mainContext
-        
+        if let (container, location) = makePreviewData() {
+            ModuleDetailsView(location: location, onDataChanged: {})
+                .modelContainer(container)
+                .environmentObject(SharedModelContext.shared)
+        } else {
+            Text("Preview unavailable")
+        }
+    }
+
+    private static func makePreviewData() -> (ModelContainer, Location)? {
+        guard let container = PreviewModelContainer.make() else { return nil }
+        let context = container.mainContext
         let locationType = LocationType(type: .residential)
         let location = Location(name: "Sample Residential", address: "123 Home St", comment: "Test residential location", locationType: locationType)
-        
-        // Set up the location
         location.generalMetrics = GeneralMetrics()
         location.financials = Financials()
         location.scorecard = Scorecard()
-        
-        // Insert into context
         context.insert(location)
-        
-        return ModuleDetailsView(location: location, onDataChanged: {})
-            .environmentObject(SharedModelContext.shared)
+        return (container, location)
     }
 }

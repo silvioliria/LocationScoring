@@ -1,6 +1,27 @@
 import SwiftUI
 import SwiftData
 
+// MARK: - Reusable Card Style
+private struct CardStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.vertical, 12)
+            .padding(.horizontal, 16)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color(.secondarySystemBackground))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(Color(.separator), lineWidth: 0.5)
+                    )
+            )
+    }
+}
+
+private extension View {
+    func cardStyle() -> some View { self.modifier(CardStyle()) }
+}
+
 struct SchoolMetricsView: View {
     let location: Location
     let onDataChanged: () -> Void
@@ -181,10 +202,7 @@ struct SchoolMetricRowView: View {
                     .foregroundColor(.secondary)
                     .font(.system(size: 12, weight: .medium))
             }
-            .padding(.vertical, 12)
-            .padding(.horizontal, 16)
-            .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .cardStyle()
         }
         .buttonStyle(PlainButtonStyle())
     }
@@ -211,64 +229,59 @@ struct CompactSchoolScoreWidget: View {
     }
     
     var body: some View {
-                        VStack(spacing: 12) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Metrics Score")
-                                .font(.headline)
-                                .fontWeight(.semibold)
-                            
-                            if overallScore > 0 {
-                                Text("Based on rated metrics")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            } else {
-                                Text("Rate at least 3 metrics")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-                        
-                        Spacer()
-                        
-                        ReusableGaugeView(
-                            score: overallScore,
-                            maxScore: 5.0,
-                            size: .small,
-                            showBackground: true,
-                            animate: true
-                        )
+        VStack(spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Metrics Score")
+                        .font(.headline)
+                        .fontWeight(.semibold)
+                    
+                    if overallScore > 0 {
+                        Text("Based on rated metrics")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    } else {
+                        Text("Rate at least 3 metrics")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
                     }
                 }
-                .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.secondarySystemGroupedBackground))
-                .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
-        )
+                
+                Spacer()
+                
+                ReusableGaugeView(
+                    score: overallScore,
+                    maxScore: 5.0,
+                    size: .small,
+                    showBackground: true,
+                    animate: true
+                )
+            }
+        }
+        .cardStyle()
     }
 }
 
 struct SchoolMetricsView_Previews: PreviewProvider {
     static var previews: some View {
-        let context = try! ModelContainer(for: Location.self, LocationType.self, OfficeMetrics.self, GeneralMetrics.self, Financials.self, Scorecard.self, User.self, MetricDefinition.self, MetricInstance.self, LocationMetrics.self).mainContext
-        
+        if let (container, location) = makePreviewData() {
+            SchoolMetricsView(location: location, onDataChanged: {})
+                .modelContainer(container)
+                .environmentObject(SharedModelContext.shared)
+        } else {
+            Text("Preview unavailable")
+        }
+    }
+
+    private static func makePreviewData() -> (ModelContainer, Location)? {
+        guard let container = PreviewModelContainer.make() else { return nil }
+        let context = container.mainContext
         let locationType = LocationType(type: .school)
         let location = Location(name: "Sample School", address: "123 Education St", comment: "Test school location", locationType: locationType)
-        
-        // Set up the location
-        let generalMetrics = GeneralMetrics()
-        let financials = Financials()
-        let scorecard = Scorecard()
-        
-        location.generalMetrics = generalMetrics
-        location.financials = financials
-        location.scorecard = scorecard
-        
-        // Insert into context
+        location.generalMetrics = GeneralMetrics()
+        location.financials = Financials()
+        location.scorecard = Scorecard()
         context.insert(location)
-        
-        return SchoolMetricsView(location: location, onDataChanged: {})
-            .environmentObject(SharedModelContext.shared)
+        return (container, location)
     }
 }

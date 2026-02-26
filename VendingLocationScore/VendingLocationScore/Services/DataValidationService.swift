@@ -130,8 +130,12 @@ class DataValidationService: ObservableObject {
             } else {
                 warnings.append("Residential metrics not initialized")
             }
+        case .industrial:
+            if location.industrialMetrics == nil {
+                warnings.append("Industrial metrics not initialized")
+            }
         }
-        
+
         return ValidationResult(
             isValid: errors.isEmpty,
             errors: errors,

@@ -33,7 +33,7 @@ class LocationWrapper: ObservableObject {
             return validLocations
             
         } catch {
-            print("❌ Error fetching locations: \(error)")
+            DebugLog.log("❌ Error fetching locations: \(error)")
             throw error
         }
     }
@@ -51,9 +51,9 @@ class LocationWrapper: ObservableObject {
         do {
             modelContext.insert(location)
             try modelContext.save()
-            print("✅ Location saved successfully: \(location.name)")
+            DebugLog.log("✅ Location saved successfully: \(location.name)")
         } catch {
-            print("❌ Error saving location: \(error)")
+            DebugLog.log("❌ Error saving location: \(error)")
             throw error
         }
     }
@@ -70,9 +70,9 @@ class LocationWrapper: ObservableObject {
         
         do {
             try modelContext.save()
-            print("✅ Location updated successfully: \(location.name)")
+            DebugLog.log("✅ Location updated successfully: \(location.name)")
         } catch {
-            print("❌ Error updating location: \(error)")
+            DebugLog.log("❌ Error updating location: \(error)")
             throw error
         }
     }
@@ -82,9 +82,9 @@ class LocationWrapper: ObservableObject {
         do {
             modelContext.delete(location)
             try modelContext.save()
-            print("✅ Location deleted successfully: \(location.name)")
+            DebugLog.log("✅ Location deleted successfully: \(location.name)")
         } catch {
-            print("❌ Error deleting location: \(error)")
+            DebugLog.log("❌ Error deleting location: \(error)")
             throw error
         }
     }
@@ -103,7 +103,7 @@ class LocationWrapper: ObservableObject {
             let result = try operation(location)
             return result
         } catch {
-            print("❌ Error during location operation: \(error)")
+            DebugLog.log("❌ Error during location operation: \(error)")
             throw error
         }
     }

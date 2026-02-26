@@ -31,10 +31,8 @@ class BaseRepository<T: PersistentModel>: RepositoryProtocol {
             // For now, fetch all and filter manually to avoid predicate issues
             let allEntities = try await fetchAll()
             return allEntities.first { entity in
-                if let identifiable = entity as? any Identifiable {
-                    return identifiable.id as? String == id
-                }
-                return false
+                guard let identifiable = entity as? any Identifiable else { return false }
+                return identifiable.id as? String == id
             }
         } catch {
             throw RepositoryError.fetchFailed
