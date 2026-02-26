@@ -7,7 +7,7 @@ protocol RepositoryProtocol {
     
     // MARK: - CRUD Operations
     func create(_ entity: Entity) async throws
-    func fetch(id: String) async throws -> Entity?
+    func fetch(id: UUID) async throws -> Entity?
     func fetchAll() async throws -> [Entity]
     func update(_ entity: Entity) async throws
     func delete(_ entity: Entity) async throws

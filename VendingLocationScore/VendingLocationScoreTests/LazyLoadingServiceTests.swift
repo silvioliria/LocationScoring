@@ -122,7 +122,7 @@ class MockLocationRepository: RepositoryProtocol {
     typealias Entity = Location
     
     func create(_ entity: Location) async throws {}
-    func fetch(id: String) async throws -> Location? { return nil }
+    func fetch(id: UUID) async throws -> Location? { return nil }
     func fetchAll() async throws -> [Location] { return [] }
     func update(_ entity: Location) async throws {}
     func delete(_ entity: Location) async throws {}

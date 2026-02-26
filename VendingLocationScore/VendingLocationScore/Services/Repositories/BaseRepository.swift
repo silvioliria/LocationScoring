@@ -26,13 +26,12 @@ class BaseRepository<T: PersistentModel>: RepositoryProtocol {
         }
     }
     
-    func fetch(id: String) async throws -> Entity? {
+    func fetch(id: UUID) async throws -> Entity? {
         do {
-            // For now, fetch all and filter manually to avoid predicate issues
             let allEntities = try await fetchAll()
             return allEntities.first { entity in
                 guard let identifiable = entity as? any Identifiable else { return false }
-                return identifiable.id as? String == id
+                return identifiable.id as? UUID == id
             }
         } catch {
             throw RepositoryError.fetchFailed
