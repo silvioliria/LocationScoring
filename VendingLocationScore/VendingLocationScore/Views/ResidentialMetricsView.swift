@@ -38,6 +38,7 @@ struct ResidentialMetricsView: View {
                                     rating: getMetricRating(for: .unitCount),
                                     notes: getMetricNotes(for: .unitCount),
                                     accentColor: accentColor,
+                                    metricType: .unitCount,
                                     onRatingChanged: { saveRating(for: .unitCount, rating: $0) },
                                     onEditNotes: { selectedMetric = .unitCount }
                                 )
@@ -48,6 +49,7 @@ struct ResidentialMetricsView: View {
                                     rating: getMetricRating(for: .occupancyRate),
                                     notes: getMetricNotes(for: .occupancyRate),
                                     accentColor: accentColor,
+                                    metricType: .occupancyRate,
                                     onRatingChanged: { saveRating(for: .occupancyRate, rating: $0) },
                                     onEditNotes: { selectedMetric = .occupancyRate }
                                 )
@@ -58,6 +60,7 @@ struct ResidentialMetricsView: View {
                                     rating: getMetricRating(for: .demographics),
                                     notes: getMetricNotes(for: .demographics),
                                     accentColor: accentColor,
+                                    metricType: .demographics,
                                     onRatingChanged: { saveRating(for: .demographics, rating: $0) },
                                     onEditNotes: { selectedMetric = .demographics }
                                 )
@@ -82,6 +85,7 @@ struct ResidentialMetricsView: View {
                                     rating: getMetricRating(for: .foodService),
                                     notes: getMetricNotes(for: .foodService),
                                     accentColor: accentColor,
+                                    metricType: .foodService,
                                     onRatingChanged: { saveRating(for: .foodService, rating: $0) },
                                     onEditNotes: { selectedMetric = .foodService }
                                 )
@@ -92,6 +96,7 @@ struct ResidentialMetricsView: View {
                                     rating: getMetricRating(for: .vendingRestrictions),
                                     notes: getMetricNotes(for: .vendingRestrictions),
                                     accentColor: accentColor,
+                                    metricType: .vendingRestrictions,
                                     onRatingChanged: { saveRating(for: .vendingRestrictions, rating: $0) },
                                     onEditNotes: { selectedMetric = .vendingRestrictions }
                                 )
@@ -102,6 +107,7 @@ struct ResidentialMetricsView: View {
                                     rating: getMetricRating(for: .hoursOfOperation),
                                     notes: getMetricNotes(for: .hoursOfOperation),
                                     accentColor: accentColor,
+                                    metricType: .hoursOfOperation,
                                     onRatingChanged: { saveRating(for: .hoursOfOperation, rating: $0) },
                                     onEditNotes: { selectedMetric = .hoursOfOperation }
                                 )
@@ -112,6 +118,7 @@ struct ResidentialMetricsView: View {
                                     rating: getMetricRating(for: .buildingLayout),
                                     notes: getMetricNotes(for: .buildingLayout),
                                     accentColor: accentColor,
+                                    metricType: .buildingLayout,
                                     onRatingChanged: { saveRating(for: .buildingLayout, rating: $0) },
                                     onEditNotes: { selectedMetric = .buildingLayout }
                                 )
@@ -240,6 +247,7 @@ private struct ResidentialInlineMetricRow: View {
     let rating: Int
     let notes: String
     let accentColor: Color
+    let metricType: ResidentialMetricType
     let onRatingChanged: (Int) -> Void
     let onEditNotes: () -> Void
 
@@ -279,7 +287,7 @@ private struct ResidentialInlineMetricRow: View {
                         .foregroundColor(.secondary)
                         .lineLimit(2)
                 } else {
-                    Text(rating > 0 ? ratingDescription(for: rating) : "Tap a star to rate")
+                    Text(rating > 0 ? metricType.starDescription(for: rating) : "Tap a star to rate")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -302,16 +310,6 @@ private struct ResidentialInlineMetricRow: View {
         )
     }
 
-    private func ratingDescription(for rating: Int) -> String {
-        switch rating {
-        case 1: return "Poor"
-        case 2: return "Below Average"
-        case 3: return "Average"
-        case 4: return "Good"
-        case 5: return "Excellent"
-        default: return ""
-        }
-    }
 }
 
 // MARK: - Preview
