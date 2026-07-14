@@ -108,11 +108,7 @@ final class LazyLoadingServiceTests: XCTestCase {
     // MARK: - Helper Methods
     
     private func createMockLocation() -> Location {
-        let location = Location()
-        location.id = UUID()
-        location.name = "Test Location"
-        location.address = "Test Address"
-        return location
+        Location(name: "Test Location", address: "Test Address", locationType: LocationType(type: .office))
     }
 }
 

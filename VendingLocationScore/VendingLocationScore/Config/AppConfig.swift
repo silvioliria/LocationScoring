@@ -13,8 +13,12 @@ struct AppConfig {
     static let enableUserProfile = true
     static let enableLocalStorage = true
     
-    // Debug Mode
+    // Debug Mode — only true in debug builds; never ships to the App Store
+    #if DEBUG
     static let isDebugMode = true
+    #else
+    static let isDebugMode = false
+    #endif
     
     // Validation
     static var isGoogleSignInConfigured: Bool {

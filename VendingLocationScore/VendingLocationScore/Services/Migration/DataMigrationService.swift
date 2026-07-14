@@ -45,7 +45,9 @@ class DataMigrationService: ObservableObject {
     }
     
     private func performMigration(from: Int, to: Int, context: ModelContext) async throws {
+        #if DEBUG
         print("🔄 Starting migration from version \(from) to \(to)")
+        #endif
         
         var currentVersion = from
         while currentVersion < to {
@@ -53,54 +55,74 @@ class DataMigrationService: ObservableObject {
                 throw MigrationError.migrationPathNotFound(from: currentVersion, to: currentVersion + 1)
             }
             
+            #if DEBUG
             print("🔄 Executing migration: \(migrationPath.description)")
+            #endif
             
             do {
                 try await migrationPath.migration(context)
                 currentVersion = migrationPath.toVersion
                 UserDefaults.standard.set(currentVersion, forKey: userDefaultsKey)
+                #if DEBUG
                 print("✅ Migration to version \(currentVersion) completed successfully")
+                #endif
             } catch {
+                #if DEBUG
                 print("❌ Migration failed: \(error)")
+                #endif
                 throw MigrationError.migrationFailed(version: currentVersion, error: error)
             }
         }
         
+        #if DEBUG
         print("🎉 All migrations completed successfully")
+        #endif
     }
     
     // MARK: - Migration Implementations
     
     private func migrateFromV1ToV2(context: ModelContext) async throws {
+        #if DEBUG
         print("🔄 Migrating from V1 to V2: Adding capex field to Financials")
+        #endif
         
         do {
             // Fetch all existing Financials entities
             let descriptor = FetchDescriptor<Financials>()
             let allFinancials = try context.fetch(descriptor)
             
+            #if DEBUG
             print("🔄 Found \(allFinancials.count) Financials entities to migrate")
+            #endif
             
             // Update each entity with default capex value
             for financials in allFinancials {
                 // The capex field should already have a default value from the model
                 // This migration ensures data consistency
+                #if DEBUG
                 print("🔄 Migrating Financials entity: \(financials)")
+                #endif
             }
             
             // Save the context
             try context.save()
+            #if DEBUG
             print("✅ V1 to V2 migration completed successfully")
+            #endif
             
         } catch {
+            #if DEBUG
             print("❌ V1 to V2 migration failed: \(error)")
+            #endif
             throw MigrationError.migrationFailed(version: 1, error: error)
         }
     }
     
     // MARK: - Migration Validation
     func validateMigration(context: ModelContext) async throws -> Bool {
+        #if DEBUG
         print("🔍 Validating migration results...")
+        #endif
         
         do {
             // Check if all required fields are present
@@ -112,24 +134,32 @@ class DataMigrationService: ObservableObject {
                 let _ = financials.capex
             }
             
+            #if DEBUG
             print("✅ Migration validation passed")
+            #endif
             return true
             
         } catch {
+            #if DEBUG
             print("❌ Migration validation failed: \(error)")
+            #endif
             return false
         }
     }
     
     // MARK: - Rollback Support
     func rollbackToVersion(_ version: Int, context: ModelContext) async throws {
+        #if DEBUG
         print("⚠️ Rolling back to version \(version)")
+        #endif
         
         // This is a simplified rollback - in production you'd want more sophisticated rollback logic
         // For now, we'll just update the stored version
         
         UserDefaults.standard.set(version, forKey: userDefaultsKey)
+        #if DEBUG
         print("✅ Rollback to version \(version) completed")
+        #endif
     }
     
     // MARK: - Migration Status

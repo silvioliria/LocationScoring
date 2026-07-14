@@ -122,54 +122,6 @@ final class Location: @unchecked Sendable {
         return generalScore * 5.0
     }
     
-    private func calculateGeneralScore() -> Double {
-        guard let generalMetrics = generalMetrics else { return 0.0 }
-        
-        let ratings = [
-            generalMetrics.footTrafficRating,
-            generalMetrics.targetDemographicRating,
-            generalMetrics.competitionRating,
-            generalMetrics.visibilityRating,
-            generalMetrics.securityRating,
-            generalMetrics.parkingTransitRating,
-            generalMetrics.amenitiesRating
-        ]
-        
-        let ratedCount = ratings.filter { $0 > 0 }.count
-        guard ratedCount > 0 else { return 0.0 }
-        
-        let total = ratings.reduce(0) { $0 + $1 }
-        return Double(total) / Double(ratedCount)
-    }
-    
-    private func calculateTypeSpecificScore() -> Double {
-        switch locationType.type {
-        case .office:
-            guard let officeMetrics = officeMetrics else { return 0.0 }
-            let officeRatings = [
-                officeMetrics.commonAreasRating,
-                officeMetrics.hoursAccessRating,
-                officeMetrics.tenantAmenitiesRating,
-                officeMetrics.proximityHubTransitRating,
-                officeMetrics.brandingRestrictionsRating,
-                officeMetrics.layoutTypeRating
-            ]
-            let ratedCount = officeRatings.filter { $0 > 0 }.count
-            guard ratedCount > 0 else { return 0.0 }
-            let total = officeRatings.reduce(0) { $0 + $1 }
-            return Double(total) / Double(ratedCount)
-        case .hospital:
-            guard let hospitalMetrics = hospitalMetrics else { return 0.0 }
-            return hospitalMetrics.calculateOverallScore()
-        case .school:
-            guard let schoolMetrics = schoolMetrics else { return 0.0 }
-            return schoolMetrics.calculateOverallScore()
-        case .residential:
-            guard let residentialMetrics = residentialMetrics else { return 0.0 }
-            return residentialMetrics.calculateOverallScore()
-        }
-    }
-    
     // MARK: - Validation
     
     func isComplete() -> Bool {

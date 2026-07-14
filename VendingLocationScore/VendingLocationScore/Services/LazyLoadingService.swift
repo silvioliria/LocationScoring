@@ -32,7 +32,7 @@ final class LazyLoadingService<T: PersistentModel, R: RepositoryProtocol>: Obser
     // MARK: - Private Properties
     private let repository: R
     private let config: LazyLoadingConfig
-    private var currentPage = 0
+    var currentPage = 0
     private var currentPredicate: Predicate<T>?
     private var currentSortBy: [SortDescriptor<T>]
     private var currentTask: Task<Void, Never>?
@@ -54,17 +54,23 @@ final class LazyLoadingService<T: PersistentModel, R: RepositoryProtocol>: Obser
     /// This provides immediate UI updates while maintaining existing data
     /// - Parameter newItem: The new item to insert
     func insertNewItem(_ newItem: T) {
+        #if DEBUG
         print("🔄 LazyLoadingService.insertNewItem() called for: \(newItem)")
+        #endif
         
         // Insert the new item at the beginning (most recent first)
         items.insert(newItem, at: 0)
         
+        #if DEBUG
         print("🔄 New item inserted, total count: \(items.count)")
+        #endif
     }
 
     /// Refreshes the data by resetting pagination and loading the first page
     func refresh() async {
+        #if DEBUG
         print("🔄 LazyLoadingService.refresh() called")
+        #endif
         currentPage = 0
         hasMoreItems = true
         errorMessage = nil
@@ -72,21 +78,29 @@ final class LazyLoadingService<T: PersistentModel, R: RepositoryProtocol>: Obser
         // Clear items to ensure fresh data from database
         items = []
         
+        #if DEBUG
         print("🔄 About to call loadNextPage()")
+        #endif
         await loadNextPage()
+        #if DEBUG
         print("🔄 loadNextPage() completed, items count: \(items.count)")
+        #endif
     }
     
     /// Loads the next page of data if available and not currently loading
     func loadNextPage() async {
         guard !isLoading && hasMoreItems else { return }
         
+        #if DEBUG
         print("🔄 loadNextPage: Starting fetch for page \(currentPage)")
+        #endif
         isLoading = true
         errorMessage = nil
         
         do {
+                    #if DEBUG
                     print("🔄 loadNextPage: Calling repository.fetch with page: \(currentPage), pageSize: \(config.pageSize)")
+                    #endif
         let result = try await repository.fetch(
             page: currentPage,
             pageSize: config.pageSize,
@@ -94,7 +108,9 @@ final class LazyLoadingService<T: PersistentModel, R: RepositoryProtocol>: Obser
             sortBy: currentSortBy
         )
             
+            #if DEBUG
             print("🔄 loadNextPage: Repository returned \(result.items.count) items, totalCount: \(result.totalCount)")
+            #endif
             
             if currentPage == 0 {
                 // This is a refresh, replace all items
@@ -109,7 +125,9 @@ final class LazyLoadingService<T: PersistentModel, R: RepositoryProtocol>: Obser
             isLoading = false
             
         } catch {
+            #if DEBUG
             print("🔄 loadNextPage: Error occurred: \(error)")
+            #endif
             errorMessage = error.localizedDescription
             isLoading = false
         }

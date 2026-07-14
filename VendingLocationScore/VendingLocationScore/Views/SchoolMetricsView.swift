@@ -240,7 +240,9 @@ struct CompactSchoolScoreWidget: View {
 
 struct SchoolMetricsView_Previews: PreviewProvider {
     static var previews: some View {
-        let context = try! ModelContainer(for: Location.self, LocationType.self, OfficeMetrics.self, GeneralMetrics.self, Financials.self, Scorecard.self, User.self, MetricDefinition.self, MetricInstance.self, LocationMetrics.self).mainContext
+        let schema = Schema([Location.self, LocationType.self, OfficeMetrics.self, GeneralMetrics.self, Financials.self, Scorecard.self, User.self, MetricDefinition.self, MetricInstance.self, LocationMetrics.self])
+        let container = try! ModelContainer(for: schema, configurations: [ModelConfiguration(isStoredInMemoryOnly: true)])
+        let context = container.mainContext
         
         let locationType = LocationType(type: .school)
         let location = Location(name: "Sample School", address: "123 Education St", comment: "Test school location", locationType: locationType)

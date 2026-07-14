@@ -83,7 +83,9 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
             throw NSError(domain: "DataServiceError", code: 1, userInfo: [NSLocalizedDescriptionKey: "ModelContext not set"])
         }
         
+        #if DEBUG
         print("🔍 Creating location with name: '\(name)', address: '\(address)', type: \(locationType)")
+        #endif
         
         // Use LocationManager to create the location
         let location = LocationManager.shared.createLocation(name: name, address: address, type: locationType, comment: comment ?? "")
@@ -97,13 +99,17 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
         
         // Log warnings if any
         if validation.hasWarnings {
+            #if DEBUG
             print("⚠️ Location validation warnings: \(validation.warnings.joined(separator: "; "))")
+            #endif
         }
         
         do {
             context.insert(location)
             try context.save()
+            #if DEBUG
             print("🔍 Location created successfully: \(location.name)")
+            #endif
             return location
         } catch {
             await MainActor.run {
@@ -115,24 +121,40 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
     
     func fetchLocations() async throws -> [Location] {
         guard let context = context else {
+            #if DEBUG
             print("🔍 ERROR: ModelContext not set in DataManagementService")
+            #endif
             throw NSError(domain: "DataServiceError", code: 1, userInfo: [NSLocalizedDescriptionKey: "ModelContext not set"])
         }
         
+        #if DEBUG
         print("🔍 ModelContext is set, attempting to fetch locations...")
+        #endif
         
         do {
             let descriptor = FetchDescriptor<Location>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+            #if DEBUG
             print("🔍 FetchDescriptor created, about to call context.fetch...")
+            #endif
             let locations = try context.fetch(descriptor)
+            #if DEBUG
             print("🔍 Successfully fetched \(locations.count) locations from SwiftData")
+            #endif
             return locations
         } catch {
+            #if DEBUG
             print("🔍 ERROR in fetchLocations: \(error)")
+            #endif
+            #if DEBUG
             print("🔍 Error type: \(type(of: error))")
+            #endif
             if let nsError = error as NSError? {
+                #if DEBUG
                 print("🔍 NSError domain: \(nsError.domain), code: \(nsError.code)")
+                #endif
+                #if DEBUG
                 print("🔍 NSError userInfo: \(nsError.userInfo)")
+                #endif
             }
             await MainActor.run {
                 self.error = "Failed to fetch locations: \(error.localizedDescription)"
@@ -155,12 +177,16 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
         
         // Log warnings if any
         if validation.hasWarnings {
+            #if DEBUG
             print("⚠️ Location validation warnings: \(validation.warnings.joined(separator: "; "))")
+            #endif
         }
         
         do {
             try context.save()
+            #if DEBUG
             print("🔍 Location updated successfully: \(location.name)")
+            #endif
         } catch {
             await MainActor.run {
                 self.error = "Failed to update location: \(error.localizedDescription)"
@@ -177,7 +203,9 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
         do {
             context.delete(location)
             try context.save()
+            #if DEBUG
             print("🔍 Location deleted successfully: \(location.name)")
+            #endif
         } catch {
             await MainActor.run {
                 self.error = "Failed to delete location: \(error.localizedDescription)"
@@ -198,13 +226,17 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
         
         // Log warnings if any
         if validation.hasWarnings {
+            #if DEBUG
             print("⚠️ User validation warnings: \(validation.warnings.joined(separator: "; "))")
+            #endif
         }
         
         do {
             let data = try JSONEncoder().encode(user)
             userDefaults.set(data, forKey: userKey)
+            #if DEBUG
             print("🔍 User saved successfully: \(user.name)")
+            #endif
         } catch {
             await MainActor.run {
                 self.error = "Failed to save user: \(error.localizedDescription)"
@@ -219,7 +251,9 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
         }
         do {
             let user = try JSONDecoder().decode(User.self, from: data)
+            #if DEBUG
             print("🔍 User fetched successfully: \(user.name)")
+            #endif
             return user
         } catch {
             await MainActor.run {
@@ -231,7 +265,9 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
     
     func clearUser() async throws {
         userDefaults.removeObject(forKey: userKey)
+        #if DEBUG
         print("🔍 User cleared successfully")
+        #endif
     }
     
     // MARK: - Metrics Operations
@@ -243,11 +279,15 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
         
         // Since GeneralMetrics doesn't conform to MetricBase, we'll handle this differently
         // For now, just save the context without validation
+        #if DEBUG
         print("🔍 Saving metrics (type: \(type(of: metrics)))")
+        #endif
         
         do {
             try context.save()
+            #if DEBUG
             print("🔍 Metrics saved successfully")
+            #endif
         } catch {
             await MainActor.run {
                 self.error = "Failed to save metrics: \(error.localizedDescription)"
@@ -259,7 +299,9 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
     func fetchMetrics(for location: Location) async throws -> Any {
         // This is a simplified implementation - you might want to expand this
         // based on your specific metrics structure
+        #if DEBUG
         print("🔍 Fetching metrics for location: \(location.name)")
+        #endif
         
         // For now, return the general metrics if they exist
         if let generalMetrics = location.generalMetrics {
@@ -274,7 +316,9 @@ class LocalDataService: ObservableObject, @preconcurrency DataManagementService 
     
     func syncData() async throws {
         // Local storage doesn't need syncing
+        #if DEBUG
         print("🔍 Local data sync completed (no-op)")
+        #endif
     }
     
     func isDataSynced() async -> Bool {
